@@ -8,41 +8,55 @@ body {
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
+    --background: 60 56% 91%; /* Light Beige */
+    --foreground: 30 10% 20%; /* Dark Gray/Brown */
+
+    --card: 0 0% 100%; /* White */
+    --card-foreground: 30 10% 20%; /* Dark Gray/Brown */
+
+    --popover: 0 0% 100%; /* White */
+    --popover-foreground: 30 10% 20%; /* Dark Gray/Brown */
+
+    --primary: 123 43% 39%; /* Green */
+    --primary-foreground: 60 100% 97%; /* Very Light Yellow/Off-white */
+
+    --secondary: 60 20% 95%; /* Lighter Beige/Off-white */
+    --secondary-foreground: 123 43% 39%; /* Green */
+
+    --muted: 60 20% 95%; /* Lighter Beige/Off-white */
+    --muted-foreground: 60 10% 50%; /* Muted Gray/Beige */
+
+    --accent: 45 100% 51%; /* Golden Yellow */
+    --accent-foreground: 30 10% 10%; /* Dark Brown/Black */
+
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+
+    --border: 60 10% 80%; /* Light Gray/Beige Border */
+    --input: 60 10% 85%; /* Slightly darker beige for input */
+    --ring: 45 100% 51%; /* Golden Yellow */
+
+    --chart-1: 123 43% 39%; /* Green */
+    --chart-2: 45 100% 51%; /* Golden Yellow */
+    --chart-3: 197 37% 24%; /* Keep some defaults */
+    --chart-4: 43 74% 66%; /* Keep some defaults */
+    --chart-5: 27 87% 67%; /* Keep some defaults */
+
     --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Sidebar colors updated slightly to match theme */
+    --sidebar-background: 0 0% 100%; /* White */
+    --sidebar-foreground: 30 10% 20%; /* Dark Gray/Brown */
+    --sidebar-primary: 123 43% 39%; /* Green */
+    --sidebar-primary-foreground: 60 100% 97%; /* Very Light Yellow/Off-white */
+    --sidebar-accent: 60 20% 95%; /* Lighter Beige/Off-white */
+    --sidebar-accent-foreground: 123 43% 39%; /* Green */
+    --sidebar-border: 60 10% 80%; /* Light Gray/Beige Border */
+    --sidebar-ring: 45 100% 51%; /* Golden Yellow */
   }
+
   .dark {
+    /* Keeping default dark mode for now, adjust if needed */
     --background: 0 0% 3.9%;
     --foreground: 0 0% 98%;
     --card: 0 0% 3.9%;
@@ -84,5 +98,6 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
 }

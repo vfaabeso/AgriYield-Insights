@@ -1,3 +1,65 @@
-export default function Home() {
-  return <></>;
+import { getHistoricalRiceYield } from '@/services/philippines-statistics-authority';
+import { getRiceTradeData } from '@/services/oec';
+import { analyzeYieldData } from '@/lib/analysis';
+import { YieldTable } from '@/components/YieldTable';
+import { TradeChart } from '@/components/TradeChart';
+import { AlertNotifications } from '@/components/AlertNotifications';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Package, BarChart3, BellRing } from 'lucide-react'; // Using relevant icons
+
+export default async function Home() {
+  // Fetch data in parallel
+  const [yieldData, tradeData] = await Promise.all([
+    getHistoricalRiceYield(),
+    getRiceTradeData(),
+  ]);
+
+  // Analyze yield data
+  const analyzedYieldData = analyzeYieldData(yieldData);
+
+  return (
+    <div className="flex flex-col min-h-screen bg-background">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-card px-4 md:px-6">
+        <h1 className="text-2xl font-semibold text-primary flex items-center">
+           <Package className="mr-2 h-6 w-6" /> {/* Icon for AgriYield */}
+           AgriYield Insights
+        </h1>
+         {/* Future placeholder for navigation or user actions */}
+      </header>
+
+      <main className="flex-1 p-4 md:p-6 lg:p-8 space-y-6">
+        <div className="grid gap-6 md:grid-cols-3">
+          {/* Yield Alerts Column */}
+          <div className="md:col-span-1 space-y-6">
+             <AlertNotifications data={analyzedYieldData} />
+          </div>
+
+          {/* Main Data Visualization Column */}
+          <div className="md:col-span-2 space-y-6">
+            {/* Yield Table Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                   <BarChart3 className="mr-2 h-5 w-5 text-primary"/> Provincial Rice Yield
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <YieldTable data={analyzedYieldData} />
+              </CardContent>
+            </Card>
+
+             {/* Trade Chart Card */}
+            <TradeChart data={tradeData} />
+          </div>
+        </div>
+
+
+      </main>
+
+      <footer className="border-t bg-card py-4 px-4 md:px-6 text-center text-sm text-muted-foreground">
+        Data sourced from PSA & OEC | AgriYield Insights &copy; {new Date().getFullYear()}
+      </footer>
+    </div>
+  );
 }
