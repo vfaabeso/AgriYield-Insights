@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, TrendingUp, Minus } from 'lucide-react';
-import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip as ChartTooltip } from 'recharts';
+import { LineChart, Line, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts';
 
 interface YieldTableProps {
   latestAnalyzedData: ProvinceYieldAnalysis[];
@@ -27,7 +27,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
     return <p className="text-center text-muted-foreground mt-4">No yield data available.</p>;
   }
 
-  const latestYear = latestAnalyzedData[0]?.year || new Date().getFullYear();
+  const latestYear = latestAnalyzedData.find(item => item.year > 0)?.year || new Date().getFullYear();
 
   const getYieldForYear = (provinceName: string, year: number) => {
     const record = allHistoricalData.find(item => item.province === provinceName && item.year === year);
@@ -50,7 +50,8 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
           <TableHead className="text-right">Yield {latestYear}</TableHead>
           <TableHead className="text-right">Yield {latestYear - 1}</TableHead>
           <TableHead className="text-right">Yield {latestYear - 2}</TableHead>
-          <TableHead className="text-right">Avg. Yield</TableHead>
+          <TableHead className="text-right">Avg. Yield (20-22)</TableHead>
+          <TableHead className="text-right">Overall Avg. Yield</TableHead>
           <TableHead className="text-center w-[120px]">Trend</TableHead>
           <TableHead className="text-center">Status</TableHead>
         </TableRow>
@@ -64,6 +65,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
               <TableCell className="text-right">{formatNumber(item.yield)}</TableCell>
               <TableCell className="text-right">{getYieldForYear(item.province, latestYear - 1)}</TableCell>
               <TableCell className="text-right">{getYieldForYear(item.province, latestYear - 2)}</TableCell>
+              <TableCell className="text-right">{formatNumber(item.threeYearAverageYield)}</TableCell>
               <TableCell className="text-right">{formatNumber(item.averageYield)}</TableCell>
               <TableCell className="text-center p-1">
                 {sparklineData.length > 1 ? (
