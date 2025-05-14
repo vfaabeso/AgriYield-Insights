@@ -4,11 +4,12 @@ import { getRiceTradeData } from '@/services/oec';
 import { analyzeYieldData } from '@/lib/analysis';
 import { YieldTable } from '@/components/YieldTable';
 import { TradeChart } from '@/components/TradeChart';
+import { TradeDataTable } from '@/components/TradeDataTable'; // Import the new table component
 import { AlertNotifications } from '@/components/AlertNotifications';
 import { PhilippinesMap } from '@/components/PhilippinesMap'; // Import the new map component
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Package, BarChart3, MapPin } from 'lucide-react'; // Using relevant icons
+import { Package, BarChart3, MapPin, ListTree } from 'lucide-react'; // Using relevant icons. ListTree for detailed data.
 
 export default async function Home() {
   // Fetch data in parallel
@@ -54,6 +55,9 @@ export default async function Home() {
 
              {/* Trade Chart Card */}
             <TradeChart data={tradeData} />
+
+            {/* Trade Data Table Card */}
+            <TradeDataTable data={tradeData} />
           </div>
         </div>
       </main>
