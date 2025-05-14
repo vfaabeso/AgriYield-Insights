@@ -39,6 +39,14 @@ export async function getHistoricalRiceYield(): Promise<RiceYield[]> {
   const jsonData = await readXlsxSheetAsJson(YIELD_DATA_FILE_PATH);
 
   const fallbackData = [
+    // Test case for Abra to trigger alert
+    // 2022 yield = 3.5
+    // 2020-2022 yields: 4.5, 4.5, 3.5. Average = (4.5+4.5+3.5)/3 = 4.166...
+    // Alert condition: 3.5 < (4.166... * 0.9)  => 3.5 < 3.75 (TRUE - should be flagged)
+    { province: 'Abra (Test Alert)', year: 2022, yield: 3.5 },
+    { province: 'Abra (Test Alert)', year: 2021, yield: 4.5 },
+    { province: 'Abra (Test Alert)', year: 2020, yield: 4.5 },
+    
     // Test case for alert: Isabela (Test Alert)
     // 2022 yield = 2.0
     // 2020-2022 yields: 5.0, 5.0, 2.0. Average = (5+5+2)/3 = 4.0
@@ -46,6 +54,7 @@ export async function getHistoricalRiceYield(): Promise<RiceYield[]> {
     { province: 'Isabela (Test Alert)', year: 2022, yield: 2.0 },
     { province: 'Isabela (Test Alert)', year: 2021, yield: 5.0 },
     { province: 'Isabela (Test Alert)', year: 2020, yield: 5.0 },
+    
     // Stable case: Nueva Ecija (Stable)
     // 2022 yield = 4.5
     // 2020-2022 yields: 4.4, 4.6, 4.5. Average = (4.4+4.6+4.5)/3 = 4.5
