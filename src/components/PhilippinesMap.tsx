@@ -30,7 +30,6 @@ const philippinesProvincePaths = [
   { id: 'bukidnon', name: 'Bukidnon', d: 'M70,75 L80,75 L75,85 Z', viewBox: '0 0 100 120' }, // Adjusted viewBox
   // Add more provinces here with their actual SVG path data
   // For a full map, you'll need paths for all relevant provinces.
-  // This example only includes provinces present in the mock data.
 ];
 
 
@@ -42,7 +41,7 @@ export function PhilippinesMap({ data }: PhilippinesMapProps) {
           <CardTitle className="flex items-center">
             <MapPin className="mr-2 h-5 w-5 text-primary" /> Provincial Yield Map
           </CardTitle>
-          <CardDescription>Visual overview of rice yield status by province.</CardDescription>
+          <CardDescription>Visual overview of rice yield status by province based on 2022 data.</CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-center text-muted-foreground">No yield data to display on the map.</p>
@@ -64,7 +63,7 @@ export function PhilippinesMap({ data }: PhilippinesMapProps) {
           <MapPin className="mr-2 h-5 w-5 text-primary" /> Provincial Yield Map
         </CardTitle>
         <CardDescription>
-          Latest rice yield status by province. Hover for details.
+          Yield status by province (2022 vs 2020-22 avg). Hover for details.
           <br />
           <span className="text-xs text-muted-foreground">Note: This is a simplified map. Replace with detailed SVG.</span>
         </CardDescription>
@@ -85,8 +84,15 @@ export function PhilippinesMap({ data }: PhilippinesMapProps) {
                 tooltipContent = (
                   <>
                     <p className="font-semibold">{pathDef.name}</p>
-                    <p>Yield: {formatNumber(provinceData.yield)} mt/ha</p>
-                    <p>Status: {provinceData.isBelowThreshold ? 'Alert' : 'Stable'}</p>
+                    <p>Latest Yield ({provinceData.year}): {formatNumber(provinceData.yield)} mt/ha</p>
+                    {provinceData.yield2022 !== undefined && (
+                      <p>2022 Yield: {formatNumber(provinceData.yield2022)} mt/ha</p>
+                    )}
+                    <p>Avg. '20-'22: {formatNumber(provinceData.threeYearAverageYield)} mt/ha</p>
+                    <p>Status: {provinceData.isBelowThreshold ? 
+                      "Alert (2022 < 90% of '20-'22 Avg)" : 
+                      "Stable (2022)"}
+                    </p>
                   </>
                 );
               }

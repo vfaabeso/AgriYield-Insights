@@ -3,14 +3,17 @@ import type { RiceYield } from '@/services/philippines-statistics-authority';
 
 // PhilRice standard conversion rate (approximate)
 const PALAY_TO_RICE_CONVERSION_RATE = 0.65;
-// Threshold for alert: current yield is below this percentage of historical average
-const ALERT_THRESHOLD_PERCENTAGE = 0.8; // 80%
+// Note: ALERT_THRESHOLD_PERCENTAGE (0.8) is not directly used for the primary `isBelowThreshold` calculation anymore,
+// which now uses a 0.9 factor (i.e., 10% drop from 3-year average) based on 2022 yield.
+// It's kept here in case it's used elsewhere or for future reference.
+const ALERT_THRESHOLD_PERCENTAGE = 0.8; 
 
 export interface ProvinceYieldAnalysis extends RiceYield {
   averageYield: number; // Overall historical average
   threeYearAverageYield: number; // Average for 2020-2022
   convertedRiceYield: number;
-  isBelowThreshold: boolean;
+  isBelowThreshold: boolean; // True if 2022 yield < 90% of 2020-2022 average
+  yield2022?: number; // Storing 2022 yield explicitly for clarity if needed
 }
 
 /**
@@ -64,6 +67,7 @@ function calculateThreeYearAverageYields(data: RiceYield[]): Map<string, number>
 
 /**
  * Analyzes rice yield data, calculating averages, converted yield, and alert status.
+ * Alert status (isBelowThreshold) is true if 2022 yield is < 90% of the 2020-2022 average yield.
  * @param data - Array of RiceYield data.
  * @returns Array of ProvinceYieldAnalysis objects.
  */
@@ -72,56 +76,70 @@ export function analyzeYieldData(data: RiceYield[]): ProvinceYieldAnalysis[] {
     return [];
   }
 
-  const averageYields = calculateAverageYields(data);
-  const threeYearAverageYields = calculateThreeYearAverageYields(data);
-  const latestYear = Math.max(...data.map(item => item.year));
+  const averageYields = calculateAverageYields(data); // Overall historical average
+  const threeYearAverageYields = calculateThreeYearAverageYields(data); // 2020-2022 average
+  const latestYear = Math.max(...data.map(item => item.year).filter(year => isFinite(year)), 0);
 
-  // Filter for latest year data and perform analysis
-  const analysisResults: ProvinceYieldAnalysis[] = data
-    .filter(item => item.year === latestYear)
-    .map(item => {
-      const averageYield = averageYields.get(item.province) ?? 0;
-      const threeYearAverageYield = threeYearAverageYields.get(item.province) ?? 0;
-      const convertedRiceYield = item.yield * PALAY_TO_RICE_CONVERSION_RATE;
-      const isBelowThreshold = item.yield < averageYield * ALERT_THRESHOLD_PERCENTAGE;
-
-      return {
-        ...item,
-        averageYield,
-        threeYearAverageYield,
-        convertedRiceYield,
-        isBelowThreshold,
-      };
-    });
-
-  // Ensure all provinces from threeYearAverageYields map are included if not in latestYear data
-  // This is less common if latestYear data is comprehensive but good for completeness.
-  threeYearAverageYields.forEach((avg3yr, province) => {
-    if (!analysisResults.some(ar => ar.province === province)) {
-      // Find any record for this province to get some base data, or create a dummy one
-      const existingRecord = data.find(d => d.province === province);
-      analysisResults.push({
-        province: province,
-        year: existingRecord?.year || 0, // Or some other default year
-        yield: existingRecord?.yield || 0, // Or default yield
-        averageYield: averageYields.get(province) ?? 0,
-        threeYearAverageYield: avg3yr,
-        convertedRiceYield: (existingRecord?.yield || 0) * PALAY_TO_RICE_CONVERSION_RATE,
-        isBelowThreshold: (existingRecord?.yield || 0) < (averageYields.get(province) ?? 0) * ALERT_THRESHOLD_PERCENTAGE,
-      });
+  // Store all historical data in a map by province for easier lookup
+  const allDataByProvince = new Map<string, RiceYield[]>();
+  data.forEach(d => {
+    if (!allDataByProvince.has(d.province)) {
+      allDataByProvince.set(d.province, []);
     }
+    allDataByProvince.get(d.province)!.push(d);
   });
 
+  const analysisResults: ProvinceYieldAnalysis[] = [];
+  const processedProvinces = new Set<string>();
 
+  // Iterate over all provinces found in the dataset to ensure comprehensive coverage
+  const allProvincesInData = new Set(data.map(item => item.province));
+
+  allProvincesInData.forEach(province => {
+    const provinceHistoricalData = allDataByProvince.get(province) || [];
+    
+    // Determine the latest available data point for the province
+    const latestDataForProvince = provinceHistoricalData
+      .filter(d => d.year > 0 && isFinite(d.yield)) // Ensure year and yield are valid
+      .sort((a, b) => b.year - a.year)[0];
+
+    // If no valid latest data, skip (though this shouldn't happen if province is in allProvincesInData)
+    if (!latestDataForProvince) return;
+
+    const overallAvg = averageYields.get(province) ?? 0;
+    const threeYearAvg = threeYearAverageYields.get(province) ?? 0;
+    
+    const yield2022Entry = provinceHistoricalData.find(d => d.year === 2022 && isFinite(d.yield));
+    const yield2022Value = yield2022Entry?.yield;
+
+    let isBelowNewThreshold = false;
+    if (yield2022Value !== undefined && threeYearAvg > 0) {
+      // Alert if 2022 yield is more than 10% lower than the 3-year average (i.e., < 90%)
+      isBelowNewThreshold = yield2022Value < (threeYearAvg * 0.9);
+    }
+
+    analysisResults.push({
+      province: province,
+      year: latestDataForProvince.year, // Year of the latest available data for this province
+      yield: latestDataForProvince.yield, // Yield of the latest available data
+      averageYield: overallAvg,
+      threeYearAverageYield: threeYearAvg,
+      convertedRiceYield: latestDataForProvince.yield * PALAY_TO_RICE_CONVERSION_RATE,
+      isBelowThreshold: isBelowNewThreshold,
+      yield2022: yield2022Value, // Store 2022 yield for potential display or further use
+    });
+    processedProvinces.add(province);
+  });
+  
   return analysisResults;
 }
 
 /**
- * Formats a number to two decimal places.
+ * Formats a number to two decimal places. Returns 'N/A' if input is not a valid number.
  * @param num - The number to format.
- * @returns The formatted number as a string.
+ * @returns The formatted number as a string, or 'N/A'.
  */
-export function formatNumber(num: number): string {
+export function formatNumber(num: number | undefined | null): string {
     if (typeof num !== 'number' || isNaN(num)) {
         return 'N/A';
     }
