@@ -21,10 +21,10 @@ export function AlertNotifications({ data }: AlertNotificationsProps) {
              <CardTitle className="flex items-center">
                  <AlertTriangle className="mr-2 h-5 w-5 text-primary" /> Yield Alerts
              </CardTitle>
-             <CardDescription>Provinces with potential rice yield concerns based on 2022 data.</CardDescription>
+             <CardDescription>Provinces with potential rice yield concerns based on 2022 data compared to their 2020-2022 average.</CardDescription>
            </CardHeader>
            <CardContent>
-              <p className="text-muted-foreground">No provinces currently flagged for low 2022 yield compared to 2020-2022 average.</p>
+              <p className="text-muted-foreground">No provinces currently flagged for low 2022 yield.</p>
            </CardContent>
        </Card>
     );
@@ -38,6 +38,7 @@ export function AlertNotifications({ data }: AlertNotificationsProps) {
         </CardTitle>
          <CardDescription className="text-accent-foreground/80">
             Provinces where 2022 yield is more than 10% below their 2020-2022 average.
+            (Yield 2022 &lt; Avg. '20-'22 * 0.9)
          </CardDescription>
       </CardHeader>
       <CardContent>
@@ -45,8 +46,9 @@ export function AlertNotifications({ data }: AlertNotificationsProps) {
           {alerts.map((item) => (
             <li key={item.province} className="flex justify-between items-center p-2 rounded-md hover:bg-accent/10">
               <span className="font-medium">{item.province}</span>
-               <Badge variant="destructive" className="bg-accent text-accent-foreground">
-                 2022: {formatNumber(item.yield2022)} mt/ha (Avg '20-'22: {formatNumber(item.threeYearAverageYield)})
+               <Badge variant="destructive" className="bg-accent text-accent-foreground whitespace-nowrap">
+                 <AlertTriangle className="mr-1 h-3 w-3" />
+                 2022: {formatNumber(item.yield2022)} (Avg: {formatNumber(item.threeYearAverageYield)})
               </Badge>
             </li>
           ))}
