@@ -24,7 +24,11 @@ export async function readXlsxSheetAsJson(
       return [];
     }
 
-    const workbook = XLSX.readFile(absoluteFilePath);
+    // Read the file content into a buffer first
+    const fileBuffer = fs.readFileSync(absoluteFilePath);
+    // Then, parse the buffer with XLSX
+    const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
+
     const sheetToRead = sheetName || workbook.SheetNames[0];
 
     if (!workbook.SheetNames.includes(sheetToRead)) {
@@ -40,3 +44,4 @@ export async function readXlsxSheetAsJson(
     return [];
   }
 }
+
