@@ -5,6 +5,7 @@ import type { RiceTradeData } from '@/services/oec';
 import { formatCurrency } from '@/lib/analysis';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
+import type { ChartConfig } from '@/components/ui/chart'; // Import ChartConfig type
 
 interface TradeChartProps {
   data: RiceTradeData[];
@@ -28,7 +29,7 @@ export function TradeChart({ data }: TradeChartProps) {
        label: "Exports",
        color: "hsl(var(--chart-2))",
      },
-   } satisfies import("@/components/ui/chart").ChartConfig;
+   } satisfies ChartConfig;
 
   return (
      // Card, CardHeader, CardTitle, CardDescription are now handled by the parent TradeDataSection
@@ -41,13 +42,8 @@ export function TradeChart({ data }: TradeChartProps) {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                // If only one year of data, XAxis might look odd.
-                // For single year data, you might not need X-axis ticks or use a different chart type.
-                // However, BarChart handles single data point fine for values.
                 tickFormatter={(value) => data.length > 1 ? value.toString() : ""}
-                // If only one item, hide tick labels to avoid clutter, or set interval={0}
-                interval={data.length === 1 ? 'preserveStartEnd' : ' batalla'} // ' batalla' is recharts default. preserveStartEnd can help for single items.
-                // For single data point, we might not need padding
+                interval={data.length === 1 ? 'preserveStartEnd' : ' batalla'}
                 padding={{ left: data.length > 1 ? 10 : 30, right: data.length > 1 ? 10 : 30 }}
               />
               <YAxis
@@ -62,31 +58,37 @@ export function TradeChart({ data }: TradeChartProps) {
                 content={({ active, payload, label }) => {
                   if (active && payload && payload.length) {
                     return (
-                      <div className="grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+                      <div className="grid min-w-[12rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
                         <div className="font-medium text-foreground">Year: {label}</div>
                         <div className="grid gap-1.5">
-                          {payload.map((entry, index) => (
-                            <div
-                              key={`item-${index}`}
-                              className="flex w-full flex-wrap items-stretch gap-2"
-                            >
+                          {payload.map((entry, index) => {
+                            const dataKey = entry.dataKey as keyof typeof chartConfig;
+                            const config = chartConfig[dataKey];
+                            const color = entry.color || config?.color;
+
+                            return (
                               <div
-                                className="shrink-0 rounded-[2px] border-[--color-border] bg-[--color-bg] h-2.5 w-2.5"
-                                style={
-                                  {
-                                    "--color-bg": entry.color || chartConfig[entry.dataKey as keyof typeof chartConfig]?.color,
-                                    "--color-border": entry.color || chartConfig[entry.dataKey as keyof typeof chartConfig]?.color,
-                                  } as React.CSSProperties
-                                }
-                              />
-                              <div className="flex flex-1 justify-between leading-none">
-                                <span className="text-muted-foreground">{chartConfig[entry.dataKey as keyof typeof chartConfig]?.label || entry.name}</span>
-                                <span className="font-mono font-medium tabular-nums text-foreground">
-                                  {formatCurrency(entry.value as number)}
-                                </span>
+                                key={`item-${index}`}
+                                className="flex w-full flex-wrap items-stretch gap-2"
+                              >
+                                <div
+                                  className="shrink-0 rounded-[2px] border-[--color-border] bg-[--color-bg] h-2.5 w-2.5 self-center"
+                                  style={
+                                    {
+                                      "--color-bg": color,
+                                      "--color-border": color,
+                                    } as React.CSSProperties
+                                  }
+                                />
+                                <div className="flex flex-1 justify-between leading-none">
+                                  <span className="text-muted-foreground">{config?.label || entry.name}</span>
+                                  <span className="font-mono font-medium tabular-nums text-foreground">
+                                    {formatCurrency(entry.value as number)}
+                                  </span>
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     );
