@@ -77,7 +77,16 @@ const interpretTradeDataFlow = ai.defineFlow(
     outputSchema: InterpretTradeDataOutputSchema,
   },
   async (input) => {
-    const {output} = await tradePrompt(input);
-    return output || []; // Return an empty array if output is null/undefined
+    try {
+      const {output} = await tradePrompt(input);
+      return output || []; // Return an empty array if output is null/undefined
+    } catch (flowError: any) {
+      console.error(
+        `Error within interpretTradeDataFlow execution for prompt "${tradePrompt.name}":`,
+        flowError.message || flowError,
+        flowError.stack
+      );
+      return []; // Return empty array on error
+    }
   }
 );

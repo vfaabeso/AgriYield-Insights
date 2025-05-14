@@ -117,8 +117,17 @@ const interpretYieldDataFlow = ai.defineFlow(
     outputSchema: InterpretYieldDataOutputSchema,
   },
   async (input) => {
-    const {output} = await yieldPrompt(input);
-    return output || []; // Return an empty array if output is null/undefined
+    try {
+      const {output} = await yieldPrompt(input);
+      return output || []; // Return an empty array if output is null/undefined
+    } catch (flowError: any) {
+      console.error(
+        `Error within interpretYieldDataFlow execution for prompt "${yieldPrompt.name}":`,
+        flowError.message || flowError,
+        flowError.stack
+      );
+      return []; // Return empty array on error
+    }
   }
 );
 
