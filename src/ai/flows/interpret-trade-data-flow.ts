@@ -66,7 +66,7 @@ Handle potential inconsistencies:
 - The primary goal is to extract as much valid, structured data as possible. Convert numeric strings to numbers.
 
 Input data:
-{{{jsonData jsonData}}}
+{{{jsonData}}}
 `,
 });
 

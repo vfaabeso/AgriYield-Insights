@@ -104,7 +104,7 @@ Output for year 2020:
 - For "Bataan", 2020: use yield 2.5 (from Row C, assuming no "Palay" or "Irrigated Palay" rows exist for Bataan 2020).
 
 Input data:
-{{{jsonData jsonData}}}
+{{{jsonData}}}
 
 Generate a JSON array of the structured rice yield data. Make sure the output is just the array, without any surrounding text or explanations.
 `,
