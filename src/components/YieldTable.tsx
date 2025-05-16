@@ -29,7 +29,7 @@ interface YieldTableProps {
   allHistoricalData: RiceYield[];
 }
 
-type SortKey = 'province' | 'yield' | 'threeYearAverageYield' | 'averageYield';
+type SortKey = 'province' | 'yield' | 'threeYearAverageYield' | 'averageYield' | 'status';
 type SortDirection = 'asc' | 'desc';
 
 export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTableProps) {
@@ -70,17 +70,25 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
     }
 
     filtered.sort((a, b) => {
-      let valA = a[sortConfig.key];
-      let valB = b[sortConfig.key];
+      let valA, valB;
 
-      if (sortConfig.key === 'province') {
+      if (sortConfig.key === 'status') {
+        // true (Alert) comes before false (Stable) for 'asc'
+        valA = a.isBelowThreshold;
+        valB = b.isBelowThreshold;
+        if (sortConfig.direction === 'asc') {
+          return (valA === valB) ? 0 : valA ? -1 : 1;
+        } else {
+          return (valA === valB) ? 0 : valA ? 1 : -1;
+        }
+      } else if (sortConfig.key === 'province') {
         valA = a.province.toLowerCase();
         valB = b.province.toLowerCase();
       } else {
-        // Ensure numeric comparison for yield values
-        valA = Number(valA) || 0;
-        valB = Number(valB) || 0;
+        valA = Number(a[sortConfig.key]) || 0;
+        valB = Number(b[sortConfig.key]) || 0;
       }
+      
 
       if (valA < valB) {
         return sortConfig.direction === 'asc' ? -1 : 1;
@@ -235,6 +243,8 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                         <SelectItem value="threeYearAverageYield-asc">Avg. '20-'22 (Low)</SelectItem>
                         <SelectItem value="averageYield-desc">Overall Avg. (High)</SelectItem>
                         <SelectItem value="averageYield-asc">Overall Avg. (Low)</SelectItem>
+                        <SelectItem value="status-asc">Status (Alerts First)</SelectItem>
+                        <SelectItem value="status-desc">Status (Stable First)</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -267,7 +277,9 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
               Overall Avg. {sortConfig.key === 'averageYield' && (sortConfig.direction === 'asc' ? <SortAsc className="inline ml-1 h-4 w-4" /> : <SortDesc className="inline ml-1 h-4 w-4" />)}
             </TableHead>
             <TableHead className="text-center w-[120px]">Trend</TableHead>
-            <TableHead className="text-center">Status</TableHead>
+            <TableHead className="text-center cursor-pointer hover:bg-muted/50" onClick={() => handleSort('status')}>
+              Status {sortConfig.key === 'status' && (sortConfig.direction === 'asc' ? <SortAsc className="inline ml-1 h-4 w-4" /> : <SortDesc className="inline ml-1 h-4 w-4" />)}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
