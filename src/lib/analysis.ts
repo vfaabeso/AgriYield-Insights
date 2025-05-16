@@ -3,6 +3,7 @@ import type { RiceYield } from '@/services/philippines-statistics-authority';
 
 // PhilRice standard conversion rate (approximate)
 const PALAY_TO_RICE_CONVERSION_RATE = 0.65;
+export const PHP_USD_CONVERSION_RATE = 56.00; // Example: 1 USD = 56 PHP
 
 export interface ProvinceYieldAnalysis extends RiceYield {
   averageYield: number; // Overall historical average
@@ -152,5 +153,37 @@ export function formatCurrency(value: number): string {
       return `$${(value / 1e3).toFixed(1)}K`;
     }
     return `$${value.toFixed(0)}`;
+}
+
+/**
+ * Formats a value into a readable currency string (e.g., $1.5B or ₱84.0M).
+ * @param value - The numerical value.
+ * @param currency - The target currency ('USD' or 'PHP').
+ * @param conversionRate - The conversion rate from USD to PHP (only used if currency is 'PHP').
+ * @returns A formatted string representation of the value.
+ */
+export function formatDisplayValue(
+  value: number,
+  currency: 'USD' | 'PHP',
+  conversionRate: number = PHP_USD_CONVERSION_RATE
+): string {
+  let displayValue = value;
+  let symbol = '$';
+
+  if (currency === 'PHP') {
+    displayValue = value * conversionRate;
+    symbol = '₱';
+  }
+
+  if (Math.abs(displayValue) >= 1e9) {
+    return `${symbol}${(displayValue / 1e9).toFixed(1)}B`;
+  }
+  if (Math.abs(displayValue) >= 1e6) {
+    return `${symbol}${(displayValue / 1e6).toFixed(1)}M`;
+  }
+  if (Math.abs(displayValue) >= 1e3) {
+    return `${symbol}${(displayValue / 1e3).toFixed(1)}K`;
+  }
+  return `${symbol}${displayValue.toFixed(0)}`;
 }
 

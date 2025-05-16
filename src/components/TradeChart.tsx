@@ -2,23 +2,22 @@
 'use client';
 
 import type { RiceTradeData } from '@/services/oec';
-import { formatCurrency } from '@/lib/analysis';
+import { formatDisplayValue, PHP_USD_CONVERSION_RATE } from '@/lib/analysis';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
-import type { ChartConfig } from '@/components/ui/chart'; // Import ChartConfig type
+import type { ChartConfig } from '@/components/ui/chart'; 
 
 interface TradeChartProps {
-  data: RiceTradeData[];
+  data: RiceTradeData[]; // This data might already be converted to PHP by the parent
+  selectedCurrency: 'USD' | 'PHP';
 }
 
-export function TradeChart({ data }: TradeChartProps) {
+export function TradeChart({ data, selectedCurrency }: TradeChartProps) {
   if (!data || data.length === 0) {
-    // The parent TradeDataSection component will handle the main "No data available" message
-    // This provides a fallback if used standalone or if filtered data becomes empty
     return <p className="text-center text-muted-foreground py-10">No trade data to display in chart for the selected period.</p>;
   }
 
-  const chartData = data.sort((a, b) => a.year - b.year); // Ensure data is sorted by year
+  const chartData = data.sort((a, b) => a.year - b.year); 
 
    const chartConfig = {
      importsValue: {
@@ -32,10 +31,9 @@ export function TradeChart({ data }: TradeChartProps) {
    } satisfies ChartConfig;
 
   return (
-     // Card, CardHeader, CardTitle, CardDescription are now handled by the parent TradeDataSection
     <ChartContainer config={chartConfig} className="h-[300px] w-full">
          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 5, right: 20, left: 40, bottom: 5 }}>
+            <BarChart data={chartData} margin={{ top: 5, right: 20, left: selectedCurrency === 'PHP' ? 50 : 40, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="year"
@@ -47,11 +45,11 @@ export function TradeChart({ data }: TradeChartProps) {
                 padding={{ left: data.length > 1 ? 10 : 30, right: data.length > 1 ? 10 : 30 }}
               />
               <YAxis
-                 tickFormatter={(value) => formatCurrency(value)}
+                 tickFormatter={(value) => formatDisplayValue(value, selectedCurrency, PHP_USD_CONVERSION_RATE)}
                  tickLine={false}
                  axisLine={false}
                  tickMargin={8}
-                 width={80}
+                 width={selectedCurrency === 'PHP' ? 100 : 80} // Wider margin for PHP values
               />
               <ChartTooltip
                 cursor={false}
@@ -83,7 +81,7 @@ export function TradeChart({ data }: TradeChartProps) {
                                 <div className="flex flex-1 justify-between leading-none">
                                   <span className="text-muted-foreground">{config?.label || entry.name}</span>
                                   <span className="font-mono font-medium tabular-nums text-foreground">
-                                    {formatCurrency(entry.value as number)}
+                                    {formatDisplayValue(entry.value as number, selectedCurrency, PHP_USD_CONVERSION_RATE)}
                                   </span>
                                 </div>
                               </div>
