@@ -75,7 +75,7 @@ Follow these rules for transformation:
 
 2.  **Process Rows and Prioritize by Ecosystem/Croptype**:
     *   The input \`jsonData\` contains multiple rows. Each row has a "Geolocation" and an "Ecosystem/Croptype".
-    *   You need to produce a unique set of output records where each \`(province, year)\` pair is unique.
+    *   You need to produce a unique set of output records where each (\`province\`, \`year\`) pair is unique.
     *   If there are multiple input rows for the same "Geolocation" (province) that could provide data for the same year (through their respective "[Year] Annual" columns), you must select the data from only ONE of these input rows based on the "Ecosystem/Croptype" priority:
         1.  "Palay" (Highest priority)
         2.  "Irrigated Palay"
@@ -91,24 +91,18 @@ Follow these rules for transformation:
         *   For each such column found:
             *   The "year" is the numeric part extracted from the column header (e.g., 1990 from "1990 Annual"). This MUST be a valid number.
             *   The "yield" is the value in that cell for the current row. This MUST be a valid number.
-            *   If the yield value is the string "N/A", or if it's missing, or if it cannot be parsed into a valid number, this specific year's data for this row is considered invalid. It should not contribute to an output record for this year.
+            *   If the yield value is the string "N/A", or if it's missing, or if it cannot be parsed into a valid number, this specific year\\'s data for this row is considered invalid. **Do not create an output entry from this specific invalid data point.** It should be completely ignored for output generation purposes.
             *   Similarly, if the year cannot be extracted as a valid number from the column header, it should not be used.
 
-4.  **Construct Output Objects (Strict Adherence)**:
-    *   After considering all input rows and applying the Geolocation filter (Rule 1), Ecosystem/Croptype prioritization (Rule 2), and Year/Yield extraction (Rule 3):
-    *   An output object \`{"province": "ProvinceName", "year": YYYY, "yield": YieldValue}\` should ONLY be created if:
-        a.  "ProvinceName" is a valid province identified according to Rule 1.
-        b.  YYYY is a valid, numeric year extracted according to Rule 3.
-        c.  YieldValue is a valid, numeric yield extracted according to Rule 3 (not "N/A" or unparseable).
-    *   If, for a processed input row (or combination of rows for a province due to croptype prioritization), a valid numeric \`year\` AND a valid numeric \`yield\` cannot be determined for a potential annual entry, then NO output object should be generated for that specific annual entry.
-    *   The final list of output objects MUST contain at most one entry for each (\`province\`, \`year\`) pair, based on the prioritization in rule 2.
-    *   Every object in the final output array must have all three properties: \`province\`, \`year\`, and \`yield\`. Do not include objects that are missing any of these.
-
-Example of processing logic for Geolocation:
-- "Geolocation": "Abra" -> Process as province "Abra".
-- "Geolocation": "METRO MANILA" -> Process as province "METRO MANILA".
-- "Geolocation": "PHILIPPINES" -> IGNORE.
-- "Geolocation": "REGION I" -> IGNORE.
+4.  **Construct Output Objects (Strict Adherence and Omission of Incomplete Data)**:
+    *   For each potential data point derived from the input (after applying Rules 1, 2, and 3), you must decide whether to create an output object.
+    *   An output object \`{\"province\": \"ProvinceName\", \"year\": YYYY, \"yield\": YieldValue}\` is VALID and should be created ONLY IF ALL THREE of the following conditions are true:
+        a.  \"ProvinceName\" is a valid province name (string).
+        b.  YYYY is a valid, parsable number representing the year.
+        c.  YieldValue is a valid, parsable number representing the yield (it cannot be "N/A", missing, or non-numeric).
+    *   **Crucially, if ANY of these conditions (a, b, or c) are NOT met for a potential province-year data point, you MUST NOT generate an output object for it.** For example, if processing "Aurora" for year 2005 and the final selected yield value (after croptype prioritization) is "N/A" or missing, then the entire entry for "Aurora, 2005" must be omitted from the output array. Do not create an object like \`{\"province\": \"Aurora\", \"year\": 2005}\` without a valid \`yield\`.
+    *   The final output array must consist ONLY of these valid, complete objects. Each object MUST have all three properties: \`province\`, \`year\`, and \`yield\`. Objects missing any of these fields are invalid and must not be included.
+    *   Ensure at most one entry exists for each unique (\`province\`, \`year\`) pair, respecting the prioritization in Rule 2.
 
 Input data:
 {{{jsonData}}}
