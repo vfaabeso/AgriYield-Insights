@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A Genkit flow for chatting about agricultural data, including
@@ -28,7 +29,8 @@ const ChatPromptInputSchema = z.object({
   regionConsumptionDataString: z.string().describe('JSON string representation of regional rice production vs. consumption data.'),
 });
 
-export const ChatWithAgriDataInputSchema = z.object({
+// Made local to the file, not exported
+const ChatWithAgriDataInputSchema = z.object({
   currentUserQuery: z.string().describe('The latest query from the user.'),
   chatHistory: z.array(ChatMessageSchema).describe('The history of the conversation so far.'),
   latestYieldAnalysis: z.array(ProvinceYieldAnalysisSchema).describe('Current filtered and sorted data from the provincial rice yield trends table (main table view showing recent years and analysis for yield).'),
@@ -37,7 +39,8 @@ export const ChatWithAgriDataInputSchema = z.object({
 });
 export type ChatWithAgriDataInput = z.infer<typeof ChatWithAgriDataInputSchema>;
 
-export const ChatWithAgriDataOutputSchema = z.object({
+// Made local to the file, not exported
+const ChatWithAgriDataOutputSchema = z.object({
   aiResponse: z.string().describe("The AI's response to the user's query."),
 });
 export type ChatWithAgriDataOutput = z.infer<typeof ChatWithAgriDataOutputSchema>;
