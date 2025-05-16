@@ -3,6 +3,7 @@
 
 import type { RiceTradeData } from '@/services/oec';
 import { formatDisplayValue, PHP_USD_CONVERSION_RATE } from '@/lib/analysis';
+import { useState, useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -13,14 +14,28 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table2 } from 'lucide-react'; 
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Table2 } from 'lucide-react';
 
 interface TradeDataTableProps {
-  data: RiceTradeData[]; // This data might already be converted to PHP by the parent
-  selectedCurrency: 'USD' | 'PHP';
+  data: RiceTradeData[]; // Expects data in USD, filtered by year from parent
 }
 
-export function TradeDataTable({ data, selectedCurrency }: TradeDataTableProps) {
+export function TradeDataTable({ data }: TradeDataTableProps) {
+  const [selectedCurrency, setSelectedCurrency] = useState<'USD' | 'PHP'>('USD');
+
+  const displayData = useMemo(() => {
+    if (selectedCurrency === 'PHP') {
+      return data.map(item => ({
+        ...item,
+        importsValue: item.importsValue * PHP_USD_CONVERSION_RATE,
+        exportsValue: item.exportsValue * PHP_USD_CONVERSION_RATE,
+      }));
+    }
+    return data;
+  }, [data, selectedCurrency]);
+
   if (!data || data.length === 0) {
     return (
       <Card>
@@ -38,15 +53,30 @@ export function TradeDataTable({ data, selectedCurrency }: TradeDataTableProps) 
   }
 
   // Sort data by year in ascending order, consistent with the chart
-  const sortedData = [...data].sort((a, b) => a.year - b.year);
+  const sortedData = [...displayData].sort((a, b) => a.year - b.year);
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row justify-between items-center">
         <CardTitle className="flex items-center">
            <Table2 className="mr-2 h-5 w-5 text-primary"/>
            Rice Trade Data Details ({selectedCurrency})
         </CardTitle>
+        <RadioGroup
+            defaultValue="USD"
+            value={selectedCurrency}
+            onValueChange={(value: 'USD' | 'PHP') => setSelectedCurrency(value)}
+            className="flex items-center space-x-2"
+        >
+            <div className="flex items-center space-x-1">
+                <RadioGroupItem value="USD" id="usd-radio-table" />
+                <Label htmlFor="usd-radio-table">USD</Label>
+            </div>
+            <div className="flex items-center space-x-1">
+                <RadioGroupItem value="PHP" id="php-radio-table" />
+                <Label htmlFor="php-radio-table">PHP</Label>
+            </div>
+        </RadioGroup>
       </CardHeader>
       <CardContent>
         <Table>

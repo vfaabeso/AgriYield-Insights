@@ -5,19 +5,18 @@ import type { RiceTradeData } from '@/services/oec';
 import { formatDisplayValue, PHP_USD_CONVERSION_RATE } from '@/lib/analysis';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
-import type { ChartConfig } from '@/components/ui/chart'; 
+import type { ChartConfig } from '@/components/ui/chart';
 
 interface TradeChartProps {
-  data: RiceTradeData[]; // This data might already be converted to PHP by the parent
-  selectedCurrency: 'USD' | 'PHP';
+  data: RiceTradeData[]; // This data will always be in USD
 }
 
-export function TradeChart({ data, selectedCurrency }: TradeChartProps) {
+export function TradeChart({ data }: TradeChartProps) {
   if (!data || data.length === 0) {
     return <p className="text-center text-muted-foreground py-10">No trade data to display in chart for the selected period.</p>;
   }
 
-  const chartData = data.sort((a, b) => a.year - b.year); 
+  const chartData = data.sort((a, b) => a.year - b.year);
 
    const chartConfig = {
      importsValue: {
@@ -33,7 +32,7 @@ export function TradeChart({ data, selectedCurrency }: TradeChartProps) {
   return (
     <ChartContainer config={chartConfig} className="h-[300px] w-full">
          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 5, right: 20, left: selectedCurrency === 'PHP' ? 50 : 40, bottom: 5 }}>
+            <BarChart data={chartData} margin={{ top: 5, right: 20, left: 40, bottom: 5 }}> {/* Adjusted left margin as it's always USD now */}
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="year"
@@ -45,11 +44,11 @@ export function TradeChart({ data, selectedCurrency }: TradeChartProps) {
                 padding={{ left: data.length > 1 ? 10 : 30, right: data.length > 1 ? 10 : 30 }}
               />
               <YAxis
-                 tickFormatter={(value) => formatDisplayValue(value, selectedCurrency, PHP_USD_CONVERSION_RATE)}
+                 tickFormatter={(value) => formatDisplayValue(value, 'USD', PHP_USD_CONVERSION_RATE)} // Always USD
                  tickLine={false}
                  axisLine={false}
                  tickMargin={8}
-                 width={selectedCurrency === 'PHP' ? 100 : 80} // Wider margin for PHP values
+                 width={80} // Consistent width for USD
               />
               <ChartTooltip
                 cursor={false}
@@ -81,7 +80,8 @@ export function TradeChart({ data, selectedCurrency }: TradeChartProps) {
                                 <div className="flex flex-1 justify-between leading-none">
                                   <span className="text-muted-foreground">{config?.label || entry.name}</span>
                                   <span className="font-mono font-medium tabular-nums text-foreground">
-                                    {formatDisplayValue(entry.value as number, selectedCurrency, PHP_USD_CONVERSION_RATE)}
+                                    {/* Always format as USD for the chart tooltip */}
+                                    {formatDisplayValue(entry.value as number, 'USD', PHP_USD_CONVERSION_RATE)}
                                   </span>
                                 </div>
                               </div>

@@ -2,23 +2,21 @@
 'use client';
 
 import type { RiceTradeData } from '@/services/oec';
-import { PHP_USD_CONVERSION_RATE } from '@/lib/analysis';
+import { PHP_USD_CONVERSION_RATE } from '@/lib/analysis'; // Keep for importChangeLabel if needed
 import { useState, useMemo } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
+// RadioGroup and Label removed as currency selection moved to TradeDataTable
 import { TradeChart } from '@/components/TradeChart';
 import { TradeDataTable } from '@/components/TradeDataTable';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 interface TradeDataSectionProps {
-  allTradeData: RiceTradeData[];
+  allTradeData: RiceTradeData[]; // This will always be in USD
 }
 
 export function TradeDataSection({ allTradeData }: TradeDataSectionProps) {
   const [selectedYear, setSelectedYear] = useState<string>('all'); // 'all' or year as string
-  const [selectedCurrency, setSelectedCurrency] = useState<'USD' | 'PHP'>('USD');
 
   const uniqueYears = useMemo(() => {
     if (!allTradeData) return [];
@@ -27,6 +25,7 @@ export function TradeDataSection({ allTradeData }: TradeDataSectionProps) {
   }, [allTradeData]);
 
   const filteredDataByYear = useMemo(() => {
+    // This data is always in USD
     if (!allTradeData) return [];
     if (selectedYear === 'all') {
       return allTradeData;
@@ -34,18 +33,7 @@ export function TradeDataSection({ allTradeData }: TradeDataSectionProps) {
     return allTradeData.filter(d => d.year.toString() === selectedYear);
   }, [allTradeData, selectedYear]);
 
-  const displayData = useMemo(() => {
-    if (selectedCurrency === 'PHP') {
-      return filteredDataByYear.map(item => ({
-        ...item,
-        importsValue: item.importsValue * PHP_USD_CONVERSION_RATE,
-        exportsValue: item.exportsValue * PHP_USD_CONVERSION_RATE,
-      }));
-    }
-    return filteredDataByYear;
-  }, [filteredDataByYear, selectedCurrency]);
-
-
+  // importChangeLabel calculation remains based on allTradeData (USD)
   const importChangeLabel = useMemo(() => {
     if (!allTradeData) return null;
 
@@ -101,13 +89,13 @@ export function TradeDataSection({ allTradeData }: TradeDataSectionProps) {
         <Card>
           <CardHeader>
             <CardTitle>Philippines Rice Trade Overview</CardTitle>
-            <CardDescription>Imports vs. Exports ({selectedCurrency})</CardDescription>
+            <CardDescription>Imports vs. Exports (USD)</CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-center text-muted-foreground">No trade data available.</p>
           </CardContent>
         </Card>
-        <TradeDataTable data={[]} selectedCurrency={selectedCurrency} /> {/* Show empty table structure */}
+        <TradeDataTable data={[]} /> {/* Pass empty array, table will handle its own currency */}
       </div>
     );
   }
@@ -120,25 +108,12 @@ export function TradeDataSection({ allTradeData }: TradeDataSectionProps) {
             <div>
               <CardTitle>Philippines Rice Trade Overview</CardTitle>
               <CardDescription>
-                Imports vs. Exports ({selectedCurrency})
+                Imports vs. Exports (USD)
                 {selectedYear !== 'all' ? ` for ${selectedYear}` : ''}
               </CardDescription>
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto pt-2 sm:pt-0">
-               <RadioGroup
-                defaultValue="USD"
-                onValueChange={(value: 'USD' | 'PHP') => setSelectedCurrency(value)}
-                className="flex items-center space-x-2"
-              >
-                <div className="flex items-center space-x-1">
-                  <RadioGroupItem value="USD" id="usd-radio" />
-                  <Label htmlFor="usd-radio">USD</Label>
-                </div>
-                <div className="flex items-center space-x-1">
-                  <RadioGroupItem value="PHP" id="php-radio" />
-                  <Label htmlFor="php-radio">PHP</Label>
-                </div>
-              </RadioGroup>
+              {/* Currency RadioGroup removed from here */}
               <div className="w-full sm:w-[180px]">
                 <Select value={selectedYear} onValueChange={setSelectedYear}>
                   <SelectTrigger>
@@ -159,11 +134,13 @@ export function TradeDataSection({ allTradeData }: TradeDataSectionProps) {
           {importChangeLabel && <div className="pt-2">{importChangeLabel}</div>}
         </CardHeader>
         <CardContent>
-          <TradeChart data={displayData} selectedCurrency={selectedCurrency} />
+          {/* TradeChart now always receives USD data */}
+          <TradeChart data={filteredDataByYear} />
         </CardContent>
       </Card>
 
-      <TradeDataTable data={displayData} selectedCurrency={selectedCurrency} />
+      {/* TradeDataTable receives year-filtered USD data and handles its own currency */}
+      <TradeDataTable data={filteredDataByYear} />
     </div>
   );
 }
