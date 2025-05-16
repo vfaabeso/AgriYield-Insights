@@ -15,7 +15,7 @@ import { ConsumptionTable } from '@/components/ConsumptionTable';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Package, BarChart3, MapPin, AreaChart, Bot } from 'lucide-react';
 import { AIInsightsBox } from '@/components/AIInsightsBox';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'; // Import DialogHeader and DialogTitle
 import { Button } from '@/components/ui/button';
 
 export default function Home() {
@@ -123,6 +123,10 @@ export default function Home() {
 
       <Dialog open={isChatOpen} onOpenChange={setIsChatOpen}>
         <DialogContent className="sm:max-w-[600px] p-0 max-h-[80vh] flex flex-col">
+            {/* Visually hidden title for accessibility */}
+            <DialogHeader className="sr-only">
+              <DialogTitle>AI Insights Chat</DialogTitle>
+            </DialogHeader>
             <AIInsightsBox 
                 analyzedYieldData={analyzedYieldData} 
                 allHistoricalYieldData={rawYieldData} 
