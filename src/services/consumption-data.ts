@@ -14,16 +14,18 @@ function parseRawConsumptionData(rawData: RawConsumptionDataRow[]): RegionConsum
   const regionYearlyData = new Map<string, Map<number, { production?: number; consumption?: number }>>();
 
   if (rawData.length > 0) {
-    // Log keys of the first actual data row if available, skipping header if it's part of rawData
-    // readXlsxSheetAsJson typically returns data rows directly with headers as keys
     console.log('Keys from the first data row of consumption data:', Object.keys(rawData[0]));
   }
 
   let skippedRowCount = 0;
 
-  rawData.forEach((row, index) => {
-    const regionName = String(row.Region).trim();
-
+  rawData.forEach((row) => {
+    // The first key in the row object is assumed to be "Region"
+    // This is fragile and depends on CSV to JSON conversion order, but typical for simple CSVs.
+    // A more robust way would be to explicitly look for a key named "Region".
+    const regionKey = Object.keys(row)[0];
+    let regionName = String(row[regionKey]).trim();
+    
     if (!regionName || regionName.toUpperCase() === 'TOTAL') {
       skippedRowCount++;
       return;
@@ -35,7 +37,7 @@ function parseRawConsumptionData(rawData: RawConsumptionDataRow[]): RegionConsum
     const yearMap = regionYearlyData.get(regionName)!;
 
     for (const key in row) {
-      if (key === 'Region') continue; // Skip the Region key itself
+      if (key === regionKey) continue; // Skip the Region key itself
 
       const productionMatch = key.match(productionPattern);
       const consumptionMatch = key.match(consumptionPattern);
@@ -71,7 +73,7 @@ function parseRawConsumptionData(rawData: RawConsumptionDataRow[]): RegionConsum
   });
   
   if (rawData.length > 0 && skippedRowCount === rawData.length) {
-    console.warn('All rows were skipped during consumption data parsing (e.g., only TOTAL row or no region names). Please check CSV structure.');
+    console.warn('All rows were skipped during consumption data parsing (e.g., only TOTAL row or no region names). Please check CSV structure and first column header.');
   } else if (skippedRowCount > 0) {
     console.log(`Skipped ${skippedRowCount} out of ${rawData.length} rows (e.g. TOTAL row).`);
   }
@@ -125,6 +127,8 @@ function parseRawConsumptionData(rawData: RawConsumptionDataRow[]): RegionConsum
         year: yearMinus1.year,
         production: yearMinus1.production,
         consumption: yearMinus1.consumption,
+        isShortfall: yearMinus1.consumption > yearMinus1.production, // Calculate for year-1
+        shortfallAmount: yearMinus1.consumption > yearMinus1.production ? yearMinus1.consumption - yearMinus1.production : undefined, // Calculate for year-1
       };
     }
     if (historicalRecords.length > 2) {
@@ -133,6 +137,8 @@ function parseRawConsumptionData(rawData: RawConsumptionDataRow[]): RegionConsum
         year: yearMinus2.year,
         production: yearMinus2.production,
         consumption: yearMinus2.consumption,
+        isShortfall: yearMinus2.consumption > yearMinus2.production, // Calculate for year-2
+        shortfallAmount: yearMinus2.consumption > yearMinus2.production ? yearMinus2.consumption - yearMinus2.production : undefined, // Calculate for year-2
       };
     }
     results.push(analysis);
@@ -151,8 +157,8 @@ export async function getConsumptionData(): Promise<RegionConsumptionAnalysis[]>
     {
       region: 'Test Region A (Shortfall)',
       latestYearData: { year: 2023, production: 100000, consumption: 120000, isShortfall: true, shortfallAmount: 20000 },
-      yearMinus1Data: { year: 2022, production: 90000, consumption: 110000 },
-      yearMinus2Data: { year: 2021, production: 80000, consumption: 100000 },
+      yearMinus1Data: { year: 2022, production: 90000, consumption: 110000, isShortfall: true, shortfallAmount: 20000 },
+      yearMinus2Data: { year: 2021, production: 80000, consumption: 100000, isShortfall: true, shortfallAmount: 20000 },
       historicalRecords: [
         { year: 2021, production: 80000, consumption: 100000, surplusDeficit: -20000 },
         { year: 2022, production: 90000, consumption: 110000, surplusDeficit: -20000 },
@@ -161,9 +167,9 @@ export async function getConsumptionData(): Promise<RegionConsumptionAnalysis[]>
     },
     {
       region: 'Test Region B (Surplus)',
-      latestYearData: { year: 2023, production: 150000, consumption: 100000, isShortfall: false },
-      yearMinus1Data: { year: 2022, production: 160000, consumption: 90000 },
-      yearMinus2Data: { year: 2021, production: 140000, consumption: 95000 },
+      latestYearData: { year: 2023, production: 150000, consumption: 100000, isShortfall: false, shortfallAmount: undefined },
+      yearMinus1Data: { year: 2022, production: 160000, consumption: 90000, isShortfall: false, shortfallAmount: undefined },
+      yearMinus2Data: { year: 2021, production: 140000, consumption: 95000, isShortfall: false, shortfallAmount: undefined },
       historicalRecords: [
         { year: 2021, production: 140000, consumption: 95000, surplusDeficit: 45000 },
         { year: 2022, production: 160000, consumption: 90000, surplusDeficit: 70000 },
