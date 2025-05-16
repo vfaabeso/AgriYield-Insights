@@ -14,8 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"; // Import Select components
 import { Table2 } from 'lucide-react';
 
 interface TradeDataTableProps {
@@ -57,26 +56,25 @@ export function TradeDataTable({ data }: TradeDataTableProps) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row justify-between items-center">
+      <CardHeader className="flex flex-col space-y-2 sm:flex-row sm:justify-between sm:items-center">
         <CardTitle className="flex items-center">
            <Table2 className="mr-2 h-5 w-5 text-primary"/>
            Rice Trade Data Details ({selectedCurrency})
         </CardTitle>
-        <RadioGroup
-            defaultValue="USD"
-            value={selectedCurrency}
-            onValueChange={(value: 'USD' | 'PHP') => setSelectedCurrency(value)}
-            className="flex items-center space-x-2"
-        >
-            <div className="flex items-center space-x-1">
-                <RadioGroupItem value="USD" id="usd-radio-table" />
-                <Label htmlFor="usd-radio-table">USD</Label>
-            </div>
-            <div className="flex items-center space-x-1">
-                <RadioGroupItem value="PHP" id="php-radio-table" />
-                <Label htmlFor="php-radio-table">PHP</Label>
-            </div>
-        </RadioGroup>
+        <div className="w-full sm:w-[120px]">
+            <Select
+                value={selectedCurrency}
+                onValueChange={(value: 'USD' | 'PHP') => setSelectedCurrency(value)}
+            >
+                <SelectTrigger>
+                    <SelectValue placeholder="Select Currency" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="USD">USD</SelectItem>
+                    <SelectItem value="PHP">PHP</SelectItem>
+                </SelectContent>
+            </Select>
+        </div>
       </CardHeader>
       <CardContent>
         <Table>
@@ -102,3 +100,4 @@ export function TradeDataTable({ data }: TradeDataTableProps) {
     </Card>
   );
 }
+
