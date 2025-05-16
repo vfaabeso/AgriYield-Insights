@@ -1,22 +1,21 @@
 
 import { getHistoricalRiceYield } from '@/services/philippines-statistics-authority';
-// import { getRiceTradeData } from '@/services/oec'; // Removed
+import { getConsumptionData } from '@/services/consumption-data'; // New service
 import { analyzeYieldData } from '@/lib/analysis';
 import { YieldTable } from '@/components/YieldTable';
-// import { TradeDataSection } from '@/components/TradeDataSection'; // Removed
 import { AlertNotifications } from '@/components/AlertNotifications';
 import { PhilippinesMap } from '@/components/PhilippinesMap';
-import { FilterableHistoricalYieldTable } from '@/components/FilterableHistoricalYieldTable';
+import { ConsumptionTable } from '@/components/ConsumptionTable'; // New component
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import { Package, BarChart3, MapPin, ListTree } from 'lucide-react';
+import { Package, BarChart3, MapPin, ListTree, ShoppingCart } from 'lucide-react'; // Added ShoppingCart for consumption
+import { FilterableHistoricalYieldTable } from '@/components/FilterableHistoricalYieldTable';
+
 
 export default async function Home() {
-  // const [rawYieldData, tradeData] = await Promise.all([ // Modified
-  //   getHistoricalRiceYield(),
-  //   getRiceTradeData(),
-  // ]);
-  const rawYieldData = await getHistoricalRiceYield(); // Modified
+  const [rawYieldData, consumptionData] = await Promise.all([
+    getHistoricalRiceYield(),
+    getConsumptionData(), // Fetch consumption data
+  ]);
 
   const analyzedYieldData = analyzeYieldData(rawYieldData);
 
@@ -44,15 +43,14 @@ export default async function Home() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {/* Pass rawYieldData as allHistoricalData to YieldTable for the AI Chatbot */}
                 <YieldTable latestAnalyzedData={analyzedYieldData} allHistoricalData={rawYieldData} />
               </CardContent>
             </Card>
+            
+            {/* New Consumption Table Section */}
+            <ConsumptionTable consumptionData={consumptionData} />
 
-            {/* Trade Data Section (Chart with Dropdown + Table) */}
-            {/* <TradeDataSection allTradeData={tradeData} /> Removed */}
-
-            {/* New Filterable Historical Yield Table */}
+            {/* Filterable Historical Yield Table (for detailed browsing of ALL yield records) */}
             <FilterableHistoricalYieldTable allHistoricalData={rawYieldData} />
           </div>
         </div>
