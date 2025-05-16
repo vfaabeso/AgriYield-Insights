@@ -12,30 +12,40 @@ const CONSUMPTION_DATA_FILE_PATH = 'src/sheets/rice_production_consumption.csv';
 function parseRawConsumptionData(rawData: RawConsumptionDataRow[]): ProvinceConsumptionAnalysis[] {
   const provinceDataMap = new Map<string, HistoricalConsumptionRecord[]>();
 
-  // Group data by province and parse individual records
-  rawData.forEach(row => {
-    const provinceName = row.Province;
+  if (rawData.length > 0) {
+    console.log('Keys from the first row of consumption data:', Object.keys(rawData[0]));
+  }
+
+  let skippedRowCount = 0;
+  rawData.forEach((row, index) => {
+    const provinceNameInput = row.Province;
     const yearStr = row.Year;
+    // Ensure you use the exact column names as they appear in your CSV after being read by xlsx library
+    // Common variations might be 'Production(mt)' or 'Consumption(mt)' if spaces are removed by the library
     const productionStr = row['Production (mt)'];
     const consumptionStr = row['Consumption (mt)'];
 
-    if (!provinceName || !yearStr || productionStr === undefined || consumptionStr === undefined) {
-      console.warn('Skipping row due to missing critical data (Province, Year, Production, or Consumption):', row);
+    if (!provinceNameInput || !yearStr || productionStr === undefined || consumptionStr === undefined) {
+      // console.warn(`Skipping row ${index + 1} due to missing critical data (Province, Year, Production, or Consumption):`, row);
+      skippedRowCount++;
       return;
     }
+    
+    const provinceName = String(provinceNameInput).trim(); // Trim province name
 
     const year = parseInt(String(yearStr), 10);
     const production = parseFloat(String(productionStr).replace(/,/g, ''));
     const consumption = parseFloat(String(consumptionStr).replace(/,/g, ''));
 
     if (isNaN(year) || isNaN(production) || isNaN(consumption)) {
-      console.warn('Skipping row due to invalid numeric data:', row);
+      // console.warn(`Skipping row ${index + 1} due to invalid numeric data (Year, Production, or Consumption):`, row);
+      skippedRowCount++;
       return;
     }
 
-    // **IMPORTANT**: If 'Production (mt)' in your CSV is for PALAY and needs conversion:
-    // let actualProduction = production * PALAY_TO_RICE_CONVERSION_RATE;
     let actualProduction = production; // Assuming production is already in rice equivalent
+    // If 'Production (mt)' in your CSV is for PALAY and needs conversion:
+    // actualProduction = production * PALAY_TO_RICE_CONVERSION_RATE;
 
     const record: HistoricalConsumptionRecord = {
       year,
@@ -49,6 +59,13 @@ function parseRawConsumptionData(rawData: RawConsumptionDataRow[]): ProvinceCons
     }
     provinceDataMap.get(provinceName)!.push(record);
   });
+
+  if (rawData.length > 0 && skippedRowCount === rawData.length) {
+    console.warn('All rows were skipped during consumption data parsing. Please check CSV column names and data formats.');
+  } else if (skippedRowCount > 0) {
+    console.log(`Skipped ${skippedRowCount} out of ${rawData.length} rows during consumption data parsing due to missing or invalid data.`);
+  }
+
 
   const results: ProvinceConsumptionAnalysis[] = [];
 
@@ -133,7 +150,8 @@ export async function getConsumptionData(): Promise<ProvinceConsumptionAnalysis[
   }
 
   try {
-    const typedRawData = rawJsonData as unknown as RawConsumptionDataRow[];
+    // The readXlsxSheetAsJson already returns Record<string, any>[], so this cast is mostly for type safety.
+    const typedRawData = rawJsonData as RawConsumptionDataRow[];
     const parsedData = parseRawConsumptionData(typedRawData);
 
     if (!parsedData || parsedData.length === 0) {
@@ -147,3 +165,4 @@ export async function getConsumptionData(): Promise<ProvinceConsumptionAnalysis[
     return fallbackData;
   }
 }
+
