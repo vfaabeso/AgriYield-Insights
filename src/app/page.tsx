@@ -1,21 +1,22 @@
 
 import { getHistoricalRiceYield } from '@/services/philippines-statistics-authority';
-import { getRiceTradeData } from '@/services/oec';
+// import { getRiceTradeData } from '@/services/oec'; // Removed
 import { analyzeYieldData } from '@/lib/analysis';
 import { YieldTable } from '@/components/YieldTable';
-import { TradeDataSection } from '@/components/TradeDataSection';
+// import { TradeDataSection } from '@/components/TradeDataSection'; // Removed
 import { AlertNotifications } from '@/components/AlertNotifications';
 import { PhilippinesMap } from '@/components/PhilippinesMap';
-import { FilterableHistoricalYieldTable } from '@/components/FilterableHistoricalYieldTable'; // Import the component
+import { FilterableHistoricalYieldTable } from '@/components/FilterableHistoricalYieldTable';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Package, BarChart3, MapPin, ListTree } from 'lucide-react';
 
 export default async function Home() {
-  const [rawYieldData, tradeData] = await Promise.all([
-    getHistoricalRiceYield(),
-    getRiceTradeData(),
-  ]);
+  // const [rawYieldData, tradeData] = await Promise.all([ // Modified
+  //   getHistoricalRiceYield(),
+  //   getRiceTradeData(),
+  // ]);
+  const rawYieldData = await getHistoricalRiceYield(); // Modified
 
   const analyzedYieldData = analyzeYieldData(rawYieldData);
 
@@ -49,7 +50,7 @@ export default async function Home() {
             </Card>
 
             {/* Trade Data Section (Chart with Dropdown + Table) */}
-            <TradeDataSection allTradeData={tradeData} />
+            {/* <TradeDataSection allTradeData={tradeData} /> Removed */}
 
             {/* New Filterable Historical Yield Table */}
             <FilterableHistoricalYieldTable allHistoricalData={rawYieldData} />
@@ -58,7 +59,7 @@ export default async function Home() {
       </main>
 
       <footer className="border-t bg-card py-4 px-4 md:px-6 text-center text-sm text-muted-foreground">
-        Data sourced from PSA & OEC | AgriYield Insights &copy; {new Date().getFullYear()}
+        Data sourced from PSA | AgriYield Insights &copy; {new Date().getFullYear()}
       </footer>
     </div>
   );
