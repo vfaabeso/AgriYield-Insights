@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { ProvinceConsumptionAnalysis } from '@/types/consumption';
+import type { RegionConsumptionAnalysis } from '@/types/consumption';
 import { formatNumber } from '@/lib/analysis';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
@@ -14,11 +14,11 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { AlertTriangle, ShieldCheck, Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ShieldCheck, Minus } from 'lucide-react';
 import { LineChart, Line, ResponsiveContainer, Tooltip as ChartTooltipRecharts } from 'recharts';
 
 interface ConsumptionTableProps {
-  consumptionData: ProvinceConsumptionAnalysis[];
+  consumptionData: RegionConsumptionAnalysis[];
 }
 
 export function ConsumptionTable({ consumptionData }: ConsumptionTableProps) {
@@ -26,8 +26,8 @@ export function ConsumptionTable({ consumptionData }: ConsumptionTableProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Provincial Rice Production vs. Consumption</CardTitle>
-          <CardDescription>Insights into rice sufficiency at the provincial level.</CardDescription>
+          <CardTitle>Regional Rice Production vs. Consumption</CardTitle>
+          <CardDescription>Insights into rice sufficiency at the regional level.</CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-center text-muted-foreground">No consumption data available.</p>
@@ -36,16 +36,13 @@ export function ConsumptionTable({ consumptionData }: ConsumptionTableProps) {
     );
   }
 
-  // Determine overall latest year for dynamic column headers, if desired, or use fixed headers
-  // For simplicity with potentially varied latest years per province, fixed headers are used here.
-
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Provincial Rice Production vs. Consumption</CardTitle>
+        <CardTitle>Regional Rice Production vs. Consumption</CardTitle>
         <CardDescription>
-          Comparison of rice production and consumption by province.
-          Alerts indicate consumption exceeding production in the latest available year for the province.
+          Comparison of rice production and consumption by region.
+          Alerts indicate consumption exceeding production in the latest available year for the region.
           All values in metric tons.
         </CardDescription>
       </CardHeader>
@@ -57,7 +54,7 @@ export function ConsumptionTable({ consumptionData }: ConsumptionTableProps) {
             </TableCaption>
             <TableHeader className="sticky top-0 bg-card z-10">
               <TableRow>
-                <TableHead className="min-w-[150px] whitespace-nowrap">Province</TableHead>
+                <TableHead className="min-w-[150px] whitespace-nowrap">Region</TableHead>
                 <TableHead className="text-right whitespace-nowrap">Prod. (Latest)</TableHead>
                 <TableHead className="text-right whitespace-nowrap">Cons. (Latest)</TableHead>
                 <TableHead className="text-right whitespace-nowrap">Prod. (Year-1)</TableHead>
@@ -70,8 +67,8 @@ export function ConsumptionTable({ consumptionData }: ConsumptionTableProps) {
             </TableHeader>
             <TableBody>
               {consumptionData.map((item) => (
-                <TableRow key={item.province} className={item.latestYearData?.isShortfall ? 'bg-destructive/10' : ''}>
-                  <TableCell className="font-medium">{item.province}</TableCell>
+                <TableRow key={item.region} className={item.latestYearData?.isShortfall ? 'bg-destructive/10' : ''}>
+                  <TableCell className="font-medium">{item.region}</TableCell>
                   
                   <TableCell className="text-right">
                     {item.latestYearData ? `${formatNumber(item.latestYearData.production)} (${item.latestYearData.year})` : <Minus className="h-4 w-4 text-muted-foreground mx-auto" />}
@@ -100,7 +97,7 @@ export function ConsumptionTable({ consumptionData }: ConsumptionTableProps) {
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={item.historicalRecords}>
                             <ChartTooltipRecharts
-                              contentStyle={{ fontSize: '10px', padding: '2px 5px', background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--popover-foreground))', borderRadius: 'var(--radius-sm)' }}
+                              contentStyle={{ fontSize: '10px', padding: '2px 5px', background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--popover-foreground))', borderRadius: 'var(--radius)' }}
                               labelStyle={{ display: 'none' }}
                               formatter={(value: number | string, name: string) => {
                                 const val = typeof value === 'number' ? value : parseFloat(value);

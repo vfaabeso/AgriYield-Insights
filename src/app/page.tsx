@@ -7,7 +7,7 @@ import { AlertNotifications } from '@/components/AlertNotifications';
 import { PhilippinesMap } from '@/components/PhilippinesMap';
 import { ConsumptionTable } from '@/components/ConsumptionTable'; // New component
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Package, BarChart3, MapPin, ListTree, ShoppingCart } from 'lucide-react'; // Added ShoppingCart for consumption
+import { Package, BarChart3, MapPin, ListTree, AreaChart } from 'lucide-react'; // Changed ShoppingCart to AreaChart
 import { FilterableHistoricalYieldTable } from '@/components/FilterableHistoricalYieldTable';
 
 
@@ -47,8 +47,16 @@ export default async function Home() {
               </CardContent>
             </Card>
             
-            {/* New Consumption Table Section */}
-            <ConsumptionTable consumptionData={consumptionData} />
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                   <AreaChart className="mr-2 h-5 w-5 text-primary"/> Regional Rice Production vs. Consumption
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                 <ConsumptionTable consumptionData={consumptionData} />
+              </CardContent>
+            </Card>
 
             {/* Filterable Historical Yield Table (for detailed browsing of ALL yield records) */}
             <FilterableHistoricalYieldTable allHistoricalData={rawYieldData} />

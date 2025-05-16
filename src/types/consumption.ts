@@ -3,13 +3,10 @@
  * @fileOverview Defines the TypeScript interfaces for rice production and consumption data.
  */
 
+// Raw row from CSV will have Region and dynamic year-based columns
 export interface RawConsumptionDataRow {
-  // Assuming these are the exact column names in your CSV. Adjust if necessary.
-  Province: string;
-  Year: string | number;
-  'Production (mt)': string | number; // CSVs often read numbers as strings initially
-  'Consumption (mt)': string | number;
-  // Add other columns from your CSV if needed for parsing/display
+  Region: string;
+  [key: string]: string | number; // For columns like "2022 - Volume of Production (mt)"
 }
 
 export interface HistoricalConsumptionRecord {
@@ -19,8 +16,8 @@ export interface HistoricalConsumptionRecord {
   surplusDeficit: number; // production - consumption
 }
 
-export interface ProvinceConsumptionAnalysis {
-  province: string;
+export interface RegionConsumptionAnalysis {
+  region: string;
   latestYearData?: {
     year: number;
     production: number;
