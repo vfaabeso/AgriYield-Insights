@@ -15,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, TrendingUp, Minus, ChevronsUpDown, CheckIcon, Search, ListFilter, SortAsc, SortDesc } from 'lucide-react';
+import { AlertTriangle, TrendingUp, Minus, ChevronsUpDown, CheckIcon, Search, ListFilter, SortAsc, SortDesc, CalendarDays, ArrowUpDown } from 'lucide-react';
 import { LineChart, Line, ResponsiveContainer, Tooltip as ChartTooltipRecharts } from 'recharts';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -135,8 +135,6 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
       <CardHeader> {/* Using CardHeader for filter controls */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
             <div className="flex-1">
-                 {/* This CardTitle was removed as it's part of the parent Card already */}
-                 {/* <CardTitle>Provincial Rice Yield Trends</CardTitle> */}
                  <CardDescription>
                     Filter by province, latest data year, and sort the table. Yields in mt/ha.
                  </CardDescription>
@@ -151,12 +149,14 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                             aria-expanded={isProvincePopoverOpen}
                             className="w-full sm:w-[200px] justify-between"
                         >
-                            <ListFilter className="mr-2 h-4 w-4" />
-                            {selectedProvinces.length > 0
-                                ? selectedProvinces.length === 1
-                                    ? selectedProvinces[0]
-                                    : `${selectedProvinces.length} provinces selected`
-                                : "Filter Provinces..."}
+                            <ListFilter className="mr-2 h-4 w-4 shrink-0" />
+                            <span className="truncate">
+                                {selectedProvinces.length > 0
+                                    ? selectedProvinces.length === 1
+                                        ? selectedProvinces[0]
+                                        : `${selectedProvinces.length} Selected`
+                                    : "Provinces..."}
+                            </span>
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                     </PopoverTrigger>
@@ -200,8 +200,9 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
 
                 {/* Year Filter (for item.year) */}
                 <Select value={selectedYearFilter} onValueChange={setSelectedYearFilter}>
-                    <SelectTrigger className="w-full sm:w-[150px]">
-                        <SelectValue placeholder="Filter by Year" />
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                        <CalendarDays className="mr-2 h-4 w-4 shrink-0" />
+                        <SelectValue placeholder="Year (Latest)" />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">All Latest Years</SelectItem>
@@ -221,18 +222,19 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                         setSortConfig({ key, direction });
                     }}
                 >
-                    <SelectTrigger className="w-full sm:w-[200px]">
-                        <SelectValue placeholder="Sort by..." />
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                         <ArrowUpDown className="mr-2 h-4 w-4 shrink-0" />
+                        <SelectValue placeholder="Sort..." />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="province-asc">Province (A-Z)</SelectItem>
                         <SelectItem value="province-desc">Province (Z-A)</SelectItem>
-                        <SelectItem value="yield-desc">Latest Yield (High-Low)</SelectItem>
-                        <SelectItem value="yield-asc">Latest Yield (Low-High)</SelectItem>
-                        <SelectItem value="threeYearAverageYield-desc">Avg. Yield '20-'22 (High-Low)</SelectItem>
-                        <SelectItem value="threeYearAverageYield-asc">Avg. Yield '20-'22 (Low-High)</SelectItem>
-                        <SelectItem value="averageYield-desc">Overall Avg. Yield (High-Low)</SelectItem>
-                        <SelectItem value="averageYield-asc">Overall Avg. Yield (Low-High)</SelectItem>
+                        <SelectItem value="yield-desc">Latest Yield (High)</SelectItem>
+                        <SelectItem value="yield-asc">Latest Yield (Low)</SelectItem>
+                        <SelectItem value="threeYearAverageYield-desc">Avg. '20-'22 (High)</SelectItem>
+                        <SelectItem value="threeYearAverageYield-asc">Avg. '20-'22 (Low)</SelectItem>
+                        <SelectItem value="averageYield-desc">Overall Avg. (High)</SelectItem>
+                        <SelectItem value="averageYield-asc">Overall Avg. (Low)</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -259,13 +261,13 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
             <TableHead className="text-right">Yield {overallLatestYear - 1}</TableHead>
             <TableHead className="text-right">Yield {overallLatestYear - 2}</TableHead>
             <TableHead className="text-right cursor-pointer hover:bg-muted/50" onClick={() => handleSort('threeYearAverageYield')}>
-              Avg. Yield ('20-'22) {sortConfig.key === 'threeYearAverageYield' && (sortConfig.direction === 'asc' ? <SortAsc className="inline ml-1 h-4 w-4" /> : <SortDesc className="inline ml-1 h-4 w-4" />)}
+              Avg. '20-'22 {sortConfig.key === 'threeYearAverageYield' && (sortConfig.direction === 'asc' ? <SortAsc className="inline ml-1 h-4 w-4" /> : <SortDesc className="inline ml-1 h-4 w-4" />)}
             </TableHead>
             <TableHead className="text-right cursor-pointer hover:bg-muted/50" onClick={() => handleSort('averageYield')}>
-              Overall Avg. Yield {sortConfig.key === 'averageYield' && (sortConfig.direction === 'asc' ? <SortAsc className="inline ml-1 h-4 w-4" /> : <SortDesc className="inline ml-1 h-4 w-4" />)}
+              Overall Avg. {sortConfig.key === 'averageYield' && (sortConfig.direction === 'asc' ? <SortAsc className="inline ml-1 h-4 w-4" /> : <SortDesc className="inline ml-1 h-4 w-4" />)}
             </TableHead>
             <TableHead className="text-center w-[120px]">Trend</TableHead>
-            <TableHead className="text-center">Status (vs '20-'22 Avg)</TableHead>
+            <TableHead className="text-center">Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -319,5 +321,3 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
     </>
   );
 }
-
-    
