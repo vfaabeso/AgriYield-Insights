@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { ProvinceYieldAnalysis } from '@/lib/analysis';
@@ -23,7 +22,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'; 
-import { AIInsightsBox } from '@/components/AIInsightsBox';
+// AIInsightsBox import removed
 
 interface YieldTableProps {
   latestAnalyzedData: ProvinceYieldAnalysis[];
@@ -352,7 +351,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
         </CardFooter>
       )}
       
-      <AIInsightsBox processedTableData={displayedData} allHistoricalData={allHistoricalData} />
+      {/* AIInsightsBox removed from here */}
     </>
   );
 }

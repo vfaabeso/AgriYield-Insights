@@ -1,20 +1,21 @@
 
 import { getHistoricalRiceYield } from '@/services/philippines-statistics-authority';
-import { getConsumptionData } from '@/services/consumption-data'; // New service
+import { getConsumptionData } from '@/services/consumption-data';
 import { analyzeYieldData } from '@/lib/analysis';
 import { YieldTable } from '@/components/YieldTable';
 import { AlertNotifications } from '@/components/AlertNotifications';
 import { PhilippinesMap } from '@/components/PhilippinesMap';
-import { ConsumptionTable } from '@/components/ConsumptionTable'; // New component
+import { ConsumptionTable } from '@/components/ConsumptionTable';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Package, BarChart3, MapPin, ListTree, AreaChart } from 'lucide-react'; // Changed ShoppingCart to AreaChart
+import { Package, BarChart3, MapPin, AreaChart } from 'lucide-react';
+import { AIInsightsBox } from '@/components/AIInsightsBox'; // Import AIInsightsBox
 import { FilterableHistoricalYieldTable } from '@/components/FilterableHistoricalYieldTable';
 
 
 export default async function Home() {
   const [rawYieldData, consumptionData] = await Promise.all([
     getHistoricalRiceYield(),
-    getConsumptionData(), // Fetch consumption data
+    getConsumptionData(),
   ]);
 
   const analyzedYieldData = analyzeYieldData(rawYieldData);
@@ -32,6 +33,12 @@ export default async function Home() {
         <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-4">
           <div className="md:col-span-1 lg:col-span-1 space-y-6">
              <AlertNotifications data={analyzedYieldData} />
+             {/* AIInsightsBox moved here */}
+             <AIInsightsBox 
+                analyzedYieldData={analyzedYieldData} 
+                allHistoricalYieldData={rawYieldData} 
+                consumptionData={consumptionData} 
+              />
              <PhilippinesMap data={analyzedYieldData} />
           </div>
 
@@ -43,6 +50,7 @@ export default async function Home() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
+                {/* Pass rawYieldData (as allHistoricalData) to YieldTable */}
                 <YieldTable latestAnalyzedData={analyzedYieldData} allHistoricalData={rawYieldData} />
               </CardContent>
             </Card>
@@ -57,8 +65,7 @@ export default async function Home() {
                  <ConsumptionTable consumptionData={consumptionData} />
               </CardContent>
             </Card>
-
-            {/* Filterable Historical Yield Table (for detailed browsing of ALL yield records) */}
+            
             <FilterableHistoricalYieldTable allHistoricalData={rawYieldData} />
           </div>
         </div>
