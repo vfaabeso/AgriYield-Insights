@@ -44,9 +44,9 @@ export function AlertNotifications({ data }: AlertNotificationsProps) {
       <CardContent>
         <ul className="space-y-3">
           {alerts.map((item) => (
-            <li key={item.province} className="flex flex-col sm:flex-row sm:justify-between sm:items-center p-2 rounded-md hover:bg-accent/10 gap-1 sm:gap-2">
+            <li key={item.province} className="flex flex-col p-2 rounded-md hover:bg-accent/10 gap-1">
               <span className="font-medium text-sm sm:text-base truncate" title={item.province}>{item.province}</span>
-               <Badge variant="destructive" className="bg-accent text-accent-foreground whitespace-nowrap self-start sm:self-auto text-xs sm:text-sm">
+               <Badge variant="destructive" className="bg-accent text-accent-foreground whitespace-nowrap self-start text-xs sm:text-sm">
                  <AlertTriangle className="mr-1 h-3 w-3" />
                  2022: {formatNumber(item.yield2022)} (Avg: {formatNumber(item.threeYearAverageYield)})
               </Badge>
