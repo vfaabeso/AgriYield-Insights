@@ -95,8 +95,6 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
     } catch (error) {
       console.error("Error fetching AI chat response:", error);
       setChatError("AI failed to respond. Please try again.");
-      // Optionally add an error message to chat
-      // setChatMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I encountered an error." }]);
     } finally {
       setIsLoadingChatResponse(false);
       textareaRef.current?.focus();
@@ -147,11 +145,11 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
           <h3 className="text-lg font-semibold mb-2 text-foreground/90">Chat with Data AI</h3>
            <ScrollArea className="h-[250px] w-full rounded-md border p-3 mb-3 bg-muted/20" ref={scrollAreaRef}>
             {chatMessages.map((msg, index) => (
-              <div 
-                key={index} 
+              <div
+                key={index}
                 className={cn(
-                  "mb-3 p-3 rounded-lg text-sm flex gap-x-2 items-start", 
-                  msg.role === 'user' ? 'bg-primary/10 text-primary-foreground justify-end' : 'bg-secondary text-secondary-foreground'
+                  "mb-3 p-3 rounded-lg text-sm flex gap-x-2 items-start",
+                  msg.role === 'user' ? 'bg-primary/10 text-primary justify-end' : 'bg-secondary text-secondary-foreground'
                 )}
               >
                 {msg.role === 'assistant' && <Bot className="h-5 w-5 shrink-0 text-primary" />}
@@ -189,8 +187,8 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
               rows={1}
               disabled={isLoadingChatResponse || processedTableData.length === 0}
             />
-            <Button 
-              onClick={handleSendMessage} 
+            <Button
+              onClick={handleSendMessage}
               disabled={isLoadingChatResponse || !currentUserInput.trim() || processedTableData.length === 0}
               className="h-auto py-2.5" // Adjust button height to better match textarea
             >
