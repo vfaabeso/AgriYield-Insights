@@ -2,7 +2,7 @@
 'use server';
 
 import { readXlsxSheetAsJson } from '@/lib/xlsx-reader';
-import { interpretYieldData } from '@/ai/flows/interpret-yield-data-flow';
+// Removed import for interpretYieldData AI flow
 
 /**
  * Represents rice yield data for a specific province.
@@ -26,57 +26,130 @@ export interface RiceYield {
 const YIELD_DATA_FILE_PATH = 'src/sheets/open_psa_data.csv'; // Relative to project root
 
 /**
+ * Parses the raw JSON data (from CSV) into structured RiceYield objects.
+ * Prioritizes "Irrigated Palay" over "Rainfed Palay" if both exist for the same province/year.
+ * @param jsonData - Array of objects, where each object represents a row from the CSV.
+ * @returns Array of RiceYield objects.
+ */
+function parseYieldData(jsonData: Record<string, any>[]): RiceYield[] {
+  const yearlyDataByProvince: Record<string, Record<number, { irrigated?: number; rainfed?: number }>> = {};
+
+  jsonData.forEach(row => {
+    const province = row['Geolocation'] as string;
+    const cropType = row['Ecosystem/Croptype'] as string;
+
+    if (!province || !cropType) {
+      // Skip rows with missing essential identifiers
+      return;
+    }
+
+    // Iterate over columns to find "YYYY Annual" data
+    for (const key in row) {
+      if (row.hasOwnProperty(key)) {
+        const match = key.match(/(\d{4}) Annual/);
+        if (match && match[1]) {
+          const year = parseInt(match[1], 10);
+          const yieldValueStr = row[key];
+          
+          // Ensure yieldValueStr is a string or number before attempting to convert
+          let yieldValueNum: number | undefined = undefined;
+          if (typeof yieldValueStr === 'number' && !isNaN(yieldValueStr)) {
+            yieldValueNum = yieldValueStr;
+          } else if (typeof yieldValueStr === 'string') {
+            const parsed = parseFloat(yieldValueStr);
+            if (!isNaN(parsed)) {
+              yieldValueNum = parsed;
+            }
+          }
+          // Also explicitly check for "N/A" string common in datasets
+          if (yieldValueStr === "N/A") {
+            yieldValueNum = undefined;
+          }
+
+
+          if (year && yieldValueNum !== undefined) {
+            if (!yearlyDataByProvince[province]) {
+              yearlyDataByProvince[province] = {};
+            }
+            if (!yearlyDataByProvince[province][year]) {
+              yearlyDataByProvince[province][year] = {};
+            }
+
+            if (cropType === 'Irrigated Palay') {
+              yearlyDataByProvince[province][year].irrigated = yieldValueNum;
+            } else if (cropType === 'Rainfed Palay') {
+              yearlyDataByProvince[province][year].rainfed = yieldValueNum;
+            }
+          }
+        }
+      }
+    }
+  });
+
+  const result: RiceYield[] = [];
+  for (const province in yearlyDataByProvince) {
+    for (const yearStr in yearlyDataByProvince[province]) {
+      const year = parseInt(yearStr, 10);
+      const yields = yearlyDataByProvince[province][year];
+      let finalYield: number | undefined = undefined;
+
+      if (yields.irrigated !== undefined) {
+        finalYield = yields.irrigated;
+      } else if (yields.rainfed !== undefined) {
+        finalYield = yields.rainfed;
+      }
+
+      if (finalYield !== undefined) {
+        result.push({ province, year, yield: finalYield });
+      }
+    }
+  }
+  return result.sort((a, b) => {
+    if (a.province < b.province) return -1;
+    if (a.province > b.province) return 1;
+    return a.year - b.year;
+  });
+}
+
+
+/**
  * Asynchronously retrieves historical rice yield data for the Philippines.
- * It reads data from a CSV file located at `src/sheets/open_psa_data.csv`,
- * then uses a Genkit AI flow to interpret and structure this data.
+ * It reads data from a CSV file located at `src/sheets/open_psa_data.csv`
+ * and parses it directly using TypeScript logic.
  * @returns A promise that resolves to an array of RiceYield objects.
- *          Returns an empty array if the file is not found, sheet is empty, or interpretation fails.
+ *          Returns an empty array if the file is not found, sheet is empty, or parsing fails.
  */
 export async function getHistoricalRiceYield(): Promise<RiceYield[]> {
   console.log(`Attempting to read yield data from: ${YIELD_DATA_FILE_PATH}`);
-  // The xlsx library can handle CSV files, so readXlsxSheetAsJson should work.
-  // It will convert the CSV into an array of JSON objects.
   const jsonData = await readXlsxSheetAsJson(YIELD_DATA_FILE_PATH);
 
   const fallbackData = [
-    // Test case for alert: Isabela (Test Alert)
-    // 2022 yield = 2.0
-    // 2020-2022 yields: 5.0, 5.0, 2.0. Average = (5+5+2)/3 = 4.0
-    // Alert condition: 2.0 < (4.0 * 0.9)  => 2.0 < 3.6 (TRUE - should be flagged)
     { province: 'Isabela (Test Alert)', year: 2022, yield: 2.0 },
     { province: 'Isabela (Test Alert)', year: 2021, yield: 5.0 },
     { province: 'Isabela (Test Alert)', year: 2020, yield: 5.0 },
-    
-    // Stable case: Nueva Ecija (Stable)
-    // 2022 yield = 4.5
-    // 2020-2022 yields: 4.4, 4.6, 4.5. Average = (4.4+4.6+4.5)/3 = 4.5
-    // Alert condition: 4.5 < (4.5 * 0.9) => 4.5 < 4.05 (FALSE - should be stable)
     { province: 'Nueva Ecija (Stable)', year: 2022, yield: 4.5 },
     { province: 'Nueva Ecija (Stable)', year: 2021, yield: 4.6 },
     { province: 'Nueva Ecija (Stable)', year: 2020, yield: 4.4 },
   ];
 
-
   if (!jsonData || jsonData.length === 0) {
     console.warn(
-      `No data read from ${YIELD_DATA_FILE_PATH} or CSV is empty/corrupted. Using fallback data with test cases.`
+      `No data read from ${YIELD_DATA_FILE_PATH} or CSV is empty/corrupted. Using fallback data.`
     );
     return fallbackData;
   }
 
   try {
-    console.log(`Interpreting ${jsonData.length} rows of CSV yield data using AI.`);
-    const interpretedData = await interpretYieldData({ jsonData });
-    if (!interpretedData || interpretedData.length === 0) {
-        console.warn('AI interpretation of CSV yield data resulted in an empty array. Check the CSV content and AI prompt. Using fallback data with test cases.');
+    console.log(`Parsing ${jsonData.length} rows of CSV yield data using direct TypeScript logic.`);
+    const parsedData = parseYieldData(jsonData);
+    if (!parsedData || parsedData.length === 0) {
+        console.warn('Direct parsing of CSV yield data resulted in an empty array. Check the CSV content and parsing logic. Using fallback data.');
          return fallbackData;
     }
-    console.log(`Successfully interpreted ${interpretedData.length} yield records from CSV.`);
-    return interpretedData;
+    console.log(`Successfully parsed ${parsedData.length} yield records from CSV.`);
+    return parsedData;
   } catch (error) {
-    console.error('Error during AI interpretation of CSV yield data:', error);
-    // Fallback to limited mock data in case of AI error
+    console.error('Error during direct parsing of CSV yield data:', error);
     return fallbackData;
   }
 }
-
