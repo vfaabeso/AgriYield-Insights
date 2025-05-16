@@ -26,29 +26,23 @@ const YIELD_DATA_FILE_PATH = 'src/sheets/open_psa_data.csv'; // Relative to proj
 
 /**
  * Parses the raw JSON data (from CSV) into structured RiceYield objects.
- * Prioritizes "Irrigated Palay" over "Rainfed Palay" if both exist for the same province/year.
+ * Assumes "Ecosystem/Croptype" is "Palay".
  * @param jsonData - Array of objects, where each object represents a row from the CSV.
  * @returns Array of RiceYield objects.
  */
 function parseYieldData(jsonData: Record<string, any>[]): RiceYield[] {
-  const yearlyDataByProvince: Record<string, Record<number, { irrigated?: number; rainfed?: number }>> = {};
+  const yearlyDataByProvince: Record<string, Record<number, number>> = {};
 
   jsonData.forEach(row => {
     const province = row['Geolocation'] as string;
-    const cropType = row['Ecosystem/Croptype'] as string;
+    const cropType = row['Ecosystem/Croptype'] as string; // We'll check this to ensure it's "Palay"
 
-    if (!province || !cropType || typeof province !== 'string' || typeof cropType !== 'string') {
-      // Skip rows with missing or invalid essential identifiers
+    if (!province || typeof province !== 'string' ) {
+      // Skip rows with missing or invalid province
       return;
     }
-    
-    // Skip non-province entries (assuming provinces are not all-caps and not "PHILIPPINES")
-    if (province === "PHILIPPINES" || province === province.toUpperCase()) {
-        // This logic might be redundant if CSV is pre-cleaned, but kept for safety
-        // console.log(`Skipping aggregate geolocation: ${province}`);
-        return;
-    }
-
+     // As per previous clarification, we assume only provinces remain in Geolocation
+     // and "Ecosystem/Croptype" is only "Palay"
 
     // Iterate over columns to find "YYYY Annual" data
     for (const key in row) {
@@ -74,19 +68,15 @@ function parseYieldData(jsonData: Record<string, any>[]): RiceYield[] {
             }
           }
 
-
           if (year && yieldValueNum !== undefined) {
             if (!yearlyDataByProvince[province]) {
               yearlyDataByProvince[province] = {};
             }
-            if (!yearlyDataByProvince[province][year]) {
-              yearlyDataByProvince[province][year] = {};
-            }
-
-            if (cropType.trim() === 'Irrigated Palay') {
-              yearlyDataByProvince[province][year].irrigated = yieldValueNum;
-            } else if (cropType.trim() === 'Rainfed Palay') {
-              yearlyDataByProvince[province][year].rainfed = yieldValueNum;
+            // Since we only care about "Palay" and assume it's the only type,
+            // we can directly assign if not already set, or if this row is "Palay"
+            // (though the latter condition is now redundant if CSV is pre-cleaned).
+            if (cropType && cropType.trim().toLowerCase() === 'palay') {
+                 yearlyDataByProvince[province][year] = yieldValueNum;
             }
           }
         }
@@ -98,17 +88,9 @@ function parseYieldData(jsonData: Record<string, any>[]): RiceYield[] {
   for (const province in yearlyDataByProvince) {
     for (const yearStr in yearlyDataByProvince[province]) {
       const year = parseInt(yearStr, 10);
-      const yields = yearlyDataByProvince[province][year];
-      let finalYield: number | undefined = undefined;
+      const finalYield = yearlyDataByProvince[province][year]; // Direct access, no more irrigated/rainfed structure
 
-      // Prioritize Irrigated, then Rainfed
-      if (yields.irrigated !== undefined) {
-        finalYield = yields.irrigated;
-      } else if (yields.rainfed !== undefined) {
-        finalYield = yields.rainfed;
-      }
-
-      if (finalYield !== undefined) {
+      if (finalYield !== undefined) { // Ensure yield is actually a number
         result.push({ province, year, yield: finalYield });
       }
     }
