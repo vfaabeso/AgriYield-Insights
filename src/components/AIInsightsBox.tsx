@@ -3,12 +3,14 @@
 
 import type { ProvinceYieldAnalysis } from '@/lib/analysis';
 import { summarizeYieldTable } from '@/ai/flows/summarize-yield-data-flow';
-import { useEffect, useState } from 'react';
+import { chatWithYieldData, type ChatMessage } from '@/ai/flows/chat-with-yield-data-flow';
+import { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Bot, Send, Loader2, AlertCircle } from 'lucide-react';
+import { Bot, Send, Loader2, AlertCircle, User } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
+import { cn } from '@/lib/utils';
 
 interface AIInsightsBoxProps {
   processedTableData: ProvinceYieldAnalysis[];
@@ -19,10 +21,25 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
   const [isLoadingSummary, setIsLoadingSummary] = useState<boolean>(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
-  // Placeholder states for chat functionality
-  const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [currentUserInput, setCurrentUserInput] = useState<string>('');
   const [isLoadingChatResponse, setIsLoadingChatResponse] = useState<boolean>(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+
+  // Scroll to bottom of chat messages
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      const scrollElement = scrollAreaRef.current.querySelector('div'); // Target the viewport div
+      if (scrollElement) {
+        scrollElement.scrollTop = scrollElement.scrollHeight;
+      }
+    }
+  }, [chatMessages]);
+
 
   useEffect(() => {
     if (processedTableData && processedTableData.length > 0) {
@@ -30,7 +47,6 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
         setIsLoadingSummary(true);
         setSummaryError(null);
         try {
-          // Map to ensure yield2022 is number or null, not undefined for AI
           const tableDataForAI = processedTableData.map(item => ({
             ...item,
             yield2022: item.yield2022 === undefined ? null : item.yield2022,
@@ -49,6 +65,7 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
       fetchSummary();
     } else {
       setSummary("No data currently displayed in the table to summarize. Adjust filters or wait for data to load.");
+      setChatMessages([]); // Clear chat if table data is gone
       setIsLoadingSummary(false);
       setSummaryError(null);
     }
@@ -56,18 +73,42 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
 
   const handleSendMessage = async () => {
     if (!currentUserInput.trim()) return;
-    // Basic chat placeholder logic
-    const newUserMessage = { role: 'user' as const, content: currentUserInput };
+    const newUserMessage: ChatMessage = { role: 'user', content: currentUserInput.trim() };
     setChatMessages(prev => [...prev, newUserMessage]);
+    const currentQuery = currentUserInput.trim();
     setCurrentUserInput('');
     setIsLoadingChatResponse(true);
-    // Simulate AI response for now
-    setTimeout(() => {
-      setChatMessages(prev => [...prev, { role: 'assistant' as const, content: "Chat functionality is under development. I received: " + newUserMessage.content }]);
+    setChatError(null);
+
+    try {
+      const tableDataForAI = processedTableData.map(item => ({
+        ...item,
+        yield2022: item.yield2022 === undefined ? null : item.yield2022,
+      }));
+
+      const result = await chatWithYieldData({
+        currentUserQuery: currentQuery,
+        chatHistory: chatMessages, // Send history *before* adding the new user message for the AI context
+        tableData: tableDataForAI,
+      });
+      setChatMessages(prev => [...prev, { role: 'assistant', content: result.aiResponse }]);
+    } catch (error) {
+      console.error("Error fetching AI chat response:", error);
+      setChatError("AI failed to respond. Please try again.");
+      // Optionally add an error message to chat
+      // setChatMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I encountered an error." }]);
+    } finally {
       setIsLoadingChatResponse(false);
-    }, 1000);
+      textareaRef.current?.focus();
+    }
   };
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      handleSendMessage();
+    }
+  };
 
   return (
     <Card className="mt-6">
@@ -104,37 +145,58 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
 
         <div className="border-t pt-4">
           <h3 className="text-lg font-semibold mb-2 text-foreground/90">Chat with Data AI</h3>
-           <ScrollArea className="h-[200px] w-full rounded-md border p-2 mb-2 bg-muted/20">
+           <ScrollArea className="h-[250px] w-full rounded-md border p-3 mb-3 bg-muted/20" ref={scrollAreaRef}>
             {chatMessages.map((msg, index) => (
-              <div key={index} className={`mb-2 p-2 rounded-md text-sm ${msg.role === 'user' ? 'bg-primary/10 text-primary-foreground ml-auto' : 'bg-secondary text-secondary-foreground'}`}>
-                <span className="font-semibold capitalize">{msg.role === 'user' ? 'You' : 'AI'}: </span>
-                {msg.content}
+              <div 
+                key={index} 
+                className={cn(
+                  "mb-3 p-3 rounded-lg text-sm flex gap-x-2 items-start", 
+                  msg.role === 'user' ? 'bg-primary/10 text-primary-foreground justify-end' : 'bg-secondary text-secondary-foreground'
+                )}
+              >
+                {msg.role === 'assistant' && <Bot className="h-5 w-5 shrink-0 text-primary" />}
+                <p className={cn("max-w-[90%] whitespace-pre-line", msg.role === 'user' ? 'order-1 text-right' : 'order-2 text-left')}>
+                    {msg.content}
+                </p>
+                {msg.role === 'user' && <User className="h-5 w-5 shrink-0 text-primary/80 order-2" />}
               </div>
             ))}
             {isLoadingChatResponse && (
-                 <div className="flex items-center space-x-2 text-muted-foreground p-2">
+                 <div className="flex items-center space-x-2 text-muted-foreground p-2 justify-start">
+                    <Bot className="h-5 w-5 shrink-0 text-primary animate-pulse" />
                     <Loader2 className="h-4 w-4 animate-spin" />
                     <span>AI is thinking...</span>
                 </div>
             )}
             {chatMessages.length === 0 && !isLoadingChatResponse && (
-                <p className="text-muted-foreground text-center py-8">Ask a question about the table data.</p>
+                <p className="text-muted-foreground text-center py-16">Ask a question about the table data to start the chat.</p>
             )}
           </ScrollArea>
-          <div className="flex items-center gap-2">
+          {chatError && (
+            <div className="flex items-center space-x-2 text-destructive mb-2 text-sm">
+              <AlertCircle className="h-4 w-4" />
+              <span>{chatError}</span>
+            </div>
+          )}
+          <div className="flex items-start gap-2">
             <Textarea
-              placeholder="Ask about trends, alerts, or specific provinces... (Chat feature in development)"
+              ref={textareaRef}
+              placeholder={processedTableData.length > 0 ? "Ask about trends, alerts, or specific provinces..." : "No table data to chat about."}
               value={currentUserInput}
               onChange={(e) => setCurrentUserInput(e.target.value)}
-              className="flex-1 text-sm"
-              rows={2}
-              disabled // Enable when chat flow is ready
+              onKeyDown={handleKeyDown}
+              className="flex-1 text-sm min-h-[40px]"
+              rows={1}
+              disabled={isLoadingChatResponse || processedTableData.length === 0}
             />
-            <Button onClick={handleSendMessage} disabled> {/* Enable when chat flow is ready */}
-              <Send className="h-4 w-4 mr-2" /> Send
+            <Button 
+              onClick={handleSendMessage} 
+              disabled={isLoadingChatResponse || !currentUserInput.trim() || processedTableData.length === 0}
+              className="h-auto py-2.5" // Adjust button height to better match textarea
+            >
+              <Send className="h-4 w-4 mr-0 sm:mr-2" /> <span className="hidden sm:inline">Send</span>
             </Button>
           </div>
-           <p className="text-xs text-muted-foreground mt-1">Note: Chat functionality is currently a placeholder.</p>
         </div>
       </CardContent>
     </Card>
