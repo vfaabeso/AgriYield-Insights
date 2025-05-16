@@ -2,58 +2,98 @@
 'use server';
 
 import { readXlsxSheetAsJson } from '@/lib/xlsx-reader';
-import type { RawConsumptionDataRow, ProvinceConsumptionAnalysis } from '@/types/consumption';
+import type { RawConsumptionDataRow, ProvinceConsumptionAnalysis, HistoricalConsumptionRecord } from '@/types/consumption';
 
 const CONSUMPTION_DATA_FILE_PATH = 'src/sheets/rice_production_consumption.csv';
 
 // Optional: If production data is palay and needs conversion to rice
-const PALAY_TO_RICE_CONVERSION_RATE = 0.65; // Standard PhilRice conversion factor
+// const PALAY_TO_RICE_CONVERSION_RATE = 0.65; // Standard PhilRice conversion factor
 
 function parseRawConsumptionData(rawData: RawConsumptionDataRow[]): ProvinceConsumptionAnalysis[] {
-  const results: ProvinceConsumptionAnalysis[] = [];
+  const provinceDataMap = new Map<string, HistoricalConsumptionRecord[]>();
 
+  // Group data by province and parse individual records
   rawData.forEach(row => {
-    const province = row.Province;
+    const provinceName = row.Province;
     const yearStr = row.Year;
     const productionStr = row['Production (mt)'];
     const consumptionStr = row['Consumption (mt)'];
 
-    if (!province || !yearStr || productionStr === undefined || consumptionStr === undefined) {
-      console.warn('Skipping row due to missing data:', row);
+    if (!provinceName || !yearStr || productionStr === undefined || consumptionStr === undefined) {
+      console.warn('Skipping row due to missing critical data (Province, Year, Production, or Consumption):', row);
       return;
     }
 
     const year = parseInt(String(yearStr), 10);
-    let production = parseFloat(String(productionStr).replace(/,/g, ''));
+    const production = parseFloat(String(productionStr).replace(/,/g, ''));
     const consumption = parseFloat(String(consumptionStr).replace(/,/g, ''));
 
     if (isNaN(year) || isNaN(production) || isNaN(consumption)) {
       console.warn('Skipping row due to invalid numeric data:', row);
       return;
     }
-    
-    // **IMPORTANT**: Uncomment the next line if 'Production (mt)' in your CSV is for PALAY
-    // production = production * PALAY_TO_RICE_CONVERSION_RATE;
 
+    // **IMPORTANT**: If 'Production (mt)' in your CSV is for PALAY and needs conversion:
+    // let actualProduction = production * PALAY_TO_RICE_CONVERSION_RATE;
+    let actualProduction = production; // Assuming production is already in rice equivalent
 
-    const isShortfall = consumption > production;
-    const shortfallAmount = isShortfall ? consumption - production : undefined;
-
-    results.push({
-      province,
+    const record: HistoricalConsumptionRecord = {
       year,
-      production,
+      production: actualProduction,
       consumption,
-      isShortfall,
-      shortfallAmount,
-    });
+      surplusDeficit: actualProduction - consumption,
+    };
+
+    if (!provinceDataMap.has(provinceName)) {
+      provinceDataMap.set(provinceName, []);
+    }
+    provinceDataMap.get(provinceName)!.push(record);
   });
 
-  return results.sort((a,b) => {
-    if (a.province < b.province) return -1;
-    if (a.province > b.province) return 1;
-    return b.year - a.year; // Sort by year descending for each province
+  const results: ProvinceConsumptionAnalysis[] = [];
+
+  provinceDataMap.forEach((records, province) => {
+    // Sort records by year descending to easily find latest, year-1, year-2
+    const sortedRecords = records.sort((a, b) => b.year - a.year);
+
+    const analysis: ProvinceConsumptionAnalysis = {
+      province,
+      historicalRecords: records.sort((a,b) => a.year - b.year), // For sparkline, sort ascending by year
+      latestYearData: undefined,
+      yearMinus1Data: undefined,
+      yearMinus2Data: undefined,
+    };
+
+    if (sortedRecords.length > 0) {
+      const latest = sortedRecords[0];
+      analysis.latestYearData = {
+        year: latest.year,
+        production: latest.production,
+        consumption: latest.consumption,
+        isShortfall: latest.consumption > latest.production,
+        shortfallAmount: latest.consumption > latest.production ? latest.consumption - latest.production : undefined,
+      };
+    }
+    if (sortedRecords.length > 1) {
+      const yearMinus1 = sortedRecords[1];
+      analysis.yearMinus1Data = {
+        year: yearMinus1.year,
+        production: yearMinus1.production,
+        consumption: yearMinus1.consumption,
+      };
+    }
+    if (sortedRecords.length > 2) {
+      const yearMinus2 = sortedRecords[2];
+      analysis.yearMinus2Data = {
+        year: yearMinus2.year,
+        production: yearMinus2.production,
+        consumption: yearMinus2.consumption,
+      };
+    }
+    results.push(analysis);
   });
+
+  return results.sort((a, b) => a.province.localeCompare(b.province));
 }
 
 export async function getConsumptionData(): Promise<ProvinceConsumptionAnalysis[]> {
@@ -61,8 +101,28 @@ export async function getConsumptionData(): Promise<ProvinceConsumptionAnalysis[
   const rawJsonData = await readXlsxSheetAsJson(CONSUMPTION_DATA_FILE_PATH);
 
   const fallbackData: ProvinceConsumptionAnalysis[] = [
-    { province: 'Test Province A (Shortfall)', year: 2023, production: 100, consumption: 120, isShortfall: true, shortfallAmount: 20 },
-    { province: 'Test Province B (Surplus)', year: 2023, production: 150, consumption: 100, isShortfall: false },
+    {
+      province: 'Test Province A (Shortfall)',
+      latestYearData: { year: 2023, production: 100, consumption: 120, isShortfall: true, shortfallAmount: 20 },
+      yearMinus1Data: { year: 2022, production: 90, consumption: 110 },
+      yearMinus2Data: { year: 2021, production: 80, consumption: 100 },
+      historicalRecords: [
+        { year: 2021, production: 80, consumption: 100, surplusDeficit: -20 },
+        { year: 2022, production: 90, consumption: 110, surplusDeficit: -20 },
+        { year: 2023, production: 100, consumption: 120, surplusDeficit: -20 },
+      ],
+    },
+    {
+      province: 'Test Province B (Surplus)',
+      latestYearData: { year: 2023, production: 150, consumption: 100, isShortfall: false },
+      yearMinus1Data: { year: 2022, production: 160, consumption: 90 },
+      yearMinus2Data: { year: 2021, production: 140, consumption: 95 },
+      historicalRecords: [
+        { year: 2021, production: 140, consumption: 95, surplusDeficit: 45 },
+        { year: 2022, production: 160, consumption: 90, surplusDeficit: 70 },
+        { year: 2023, production: 150, consumption: 100, surplusDeficit: 50 },
+      ],
+    },
   ];
 
   if (!rawJsonData || rawJsonData.length === 0) {
@@ -73,7 +133,6 @@ export async function getConsumptionData(): Promise<ProvinceConsumptionAnalysis[
   }
 
   try {
-    // Cast rawJsonData to the expected type for parsing
     const typedRawData = rawJsonData as unknown as RawConsumptionDataRow[];
     const parsedData = parseRawConsumptionData(typedRawData);
 
@@ -81,7 +140,7 @@ export async function getConsumptionData(): Promise<ProvinceConsumptionAnalysis[
       console.warn('Parsing of consumption data resulted in an empty array. Using fallback data.');
       return fallbackData;
     }
-    console.log(`Successfully parsed ${parsedData.length} consumption records.`);
+    console.log(`Successfully parsed ${parsedData.length} consumption analysis records.`);
     return parsedData;
   } catch (error) {
     console.error('Error during parsing of consumption data:', error);

@@ -12,11 +12,31 @@ export interface RawConsumptionDataRow {
   // Add other columns from your CSV if needed for parsing/display
 }
 
-export interface ProvinceConsumptionAnalysis {
-  province: string;
+export interface HistoricalConsumptionRecord {
   year: number;
   production: number;
   consumption: number;
-  isShortfall: boolean; // True if consumption > production
-  shortfallAmount?: number; // Optional: to show by how much consumption exceeds production
+  surplusDeficit: number; // production - consumption
+}
+
+export interface ProvinceConsumptionAnalysis {
+  province: string;
+  latestYearData?: {
+    year: number;
+    production: number;
+    consumption: number;
+    isShortfall: boolean;
+    shortfallAmount?: number;
+  };
+  yearMinus1Data?: {
+    year: number;
+    production: number;
+    consumption: number;
+  };
+  yearMinus2Data?: {
+    year: number;
+    production: number;
+    consumption: number;
+  };
+  historicalRecords: HistoricalConsumptionRecord[]; // For the trend graph
 }
