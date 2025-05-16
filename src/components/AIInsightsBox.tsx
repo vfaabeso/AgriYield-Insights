@@ -3,9 +3,9 @@
 
 import type { ProvinceYieldAnalysis } from '@/lib/analysis';
 import type { RiceYield } from '@/services/philippines-statistics-authority';
-import type { RegionConsumptionAnalysis } from '@/types/consumption'; // Import consumption type
+import type { RegionConsumptionAnalysis } from '@/types/consumption';
 import { summarizeYieldTable } from '@/ai/flows/summarize-yield-data-flow';
-import { chatWithAgriData, type ChatMessage, ChatWithAgriDataInputSchema } from '@/ai/flows/chat-with-agri-data-flow'; // Updated import
+import { chatWithAgriData, type ChatMessage } from '@/ai/flows/chat-with-agri-data-flow';
 import { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,9 +15,9 @@ import { ScrollArea } from './ui/scroll-area';
 import { cn } from '@/lib/utils';
 
 interface AIInsightsBoxProps {
-  analyzedYieldData: ProvinceYieldAnalysis[]; // For summary and latest yield context
-  allHistoricalYieldData: RiceYield[]; // For full historical yield context
-  consumptionData: RegionConsumptionAnalysis[]; // For consumption context
+  analyzedYieldData: ProvinceYieldAnalysis[];
+  allHistoricalYieldData: RiceYield[];
+  consumptionData: RegionConsumptionAnalysis[];
 }
 
 export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consumptionData }: AIInsightsBoxProps) {
@@ -33,10 +33,9 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Scroll to bottom of chat messages
   useEffect(() => {
     if (scrollAreaRef.current) {
-      const scrollElement = scrollAreaRef.current.querySelector('div'); // Target the viewport div
+      const scrollElement = scrollAreaRef.current.querySelector('div');
       if (scrollElement) {
         scrollElement.scrollTop = scrollElement.scrollHeight;
       }
@@ -44,33 +43,33 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
   }, [chatMessages]);
 
   useEffect(() => {
-    if (analyzedYieldData && analyzedYieldData.length > 0) {
-      const fetchSummary = async () => {
-        setIsLoadingSummary(true);
-        setSummaryError(null);
-        try {
-          const yieldDataForAISummary = analyzedYieldData.map(item => ({
-            ...item,
-            yield2022: item.yield2022 === undefined ? null : item.yield2022,
-          }));
-
-          const result = await summarizeYieldTable({ tableData: yieldDataForAISummary });
-          setSummary(result.summary);
-        } catch (error) {
-          console.error("Error fetching AI summary:", error);
-          setSummaryError("Failed to load AI summary. Please try again later.");
-          setSummary(null);
-        } finally {
-          setIsLoadingSummary(false);
-        }
-      };
-      fetchSummary();
-    } else {
-      setSummary("No yield data currently available to summarize.");
-      // Don't clear chat if other data sources are present
+    if (!analyzedYieldData || analyzedYieldData.length === 0) {
+      setSummary("No yield data available to summarize at the moment. Adjust table filters or wait for data to load.");
       setIsLoadingSummary(false);
       setSummaryError(null);
+      return;
     }
+
+    const fetchSummary = async () => {
+      setIsLoadingSummary(true);
+      setSummaryError(null);
+      try {
+        const yieldDataForAISummary = analyzedYieldData.map(item => ({
+          ...item,
+          yield2022: item.yield2022 === undefined ? null : item.yield2022,
+        }));
+
+        const result = await summarizeYieldTable({ tableData: yieldDataForAISummary });
+        setSummary(result.summary);
+      } catch (error) {
+        console.error("Error fetching AI summary:", error);
+        setSummaryError("Failed to load AI summary. Please try again later.");
+        setSummary(null);
+      } finally {
+        setIsLoadingSummary(false);
+      }
+    };
+    fetchSummary();
   }, [analyzedYieldData]);
 
   const handleSendMessage = async () => {
@@ -91,7 +90,6 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
       const historicalYieldForAI = allHistoricalYieldData || [];
       const consumptionForAI = consumptionData || [];
 
-      // Validate input against Zod schema before sending (optional but good practice)
       const inputForFlow = {
         currentUserQuery: currentQuery,
         chatHistory: chatMessages,
@@ -99,18 +97,12 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
         allHistoricalYieldData: historicalYieldForAI,
         regionConsumptionData: consumptionForAI,
       };
-       // const validatedInput = ChatWithAgriDataInputSchema.parse(inputForFlow); // Uncomment for strict validation
 
-      const result = await chatWithAgriData(inputForFlow); // Use inputForFlow or validatedInput
+      const result = await chatWithAgriData(inputForFlow);
       setChatMessages(prev => [...prev, { role: 'assistant', content: result.aiResponse }]);
     } catch (error: any) {
       console.error("Error fetching AI chat response:", error);
-      if (error.issues) { // Zod validation error
-        setChatError("Data format error. Please try again.");
-        console.error("Zod validation issues:", error.issues);
-      } else {
-        setChatError("AI failed to respond. Please try again.");
-      }
+      setChatError("AI failed to respond. Please try again.");
     } finally {
       setIsLoadingChatResponse(false);
       textareaRef.current?.focus();
@@ -129,53 +121,52 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
     (!allHistoricalYieldData || allHistoricalYieldData.length === 0) &&
     (!consumptionData || consumptionData.length === 0)
   );
-  const summaryPromptText = "Get quick summaries of provincial rice yield and ask questions about yield and regional consumption data."
-
+  const summaryPromptText = "Quick summaries of provincial rice yield & insights on regional consumption data."
 
   return (
-    <Card className="mt-0"> {/* Removed mt-6 to allow page.tsx to control spacing */}
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <Bot className="mr-2 h-6 w-6 text-primary" />
+    // The outer Card is removed if this component is rendered directly in DialogContent
+    // If AIInsightsBox itself should be a Card, then keep it. For Dialog, usually content is directly there.
+    // For now, keeping it as a Card that will be inside the Dialog.
+    <Card className="flex flex-col h-full w-full shadow-none border-none rounded-none"> 
+      <CardHeader className="pt-4 pb-2 px-4 border-b">
+        <CardTitle className="flex items-center text-lg">
+          <Bot className="mr-2 h-5 w-5 text-primary" />
           AI-Powered Insights & Chat
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-xs">
           {summaryPromptText}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="p-4 space-y-3 flex-1 overflow-y-auto">
         <div>
-          <h3 className="text-lg font-semibold mb-2 text-foreground/90">Data Summary (Yield Table View)</h3>
+          <h3 className="text-base font-semibold mb-1.5 text-foreground/90">Data Summary (Yield Table View)</h3>
           {isLoadingSummary && (
-            <div className="flex items-center space-x-2 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+            <div className="flex items-center space-x-2 text-muted-foreground text-sm">
+              <Loader2 className="h-4 w-4 animate-spin" />
               <span>Generating summary...</span>
             </div>
           )}
           {summaryError && (
-            <div className="flex items-center space-x-2 text-destructive">
-              <AlertCircle className="h-5 w-5" />
+            <div className="flex items-center space-x-2 text-destructive text-sm">
+              <AlertCircle className="h-4 w-4" />
               <span>{summaryError}</span>
             </div>
           )}
           {summary && !isLoadingSummary && !summaryError && (
-            <div className="p-3 bg-muted/50 rounded-md text-sm whitespace-pre-line">
+            <div className="p-2.5 bg-muted/50 rounded-md text-sm whitespace-pre-line">
               {summary}
             </div>
           )}
-           {(!summary && !isLoadingSummary && !summaryError && (!analyzedYieldData || analyzedYieldData.length === 0)) && (
-             <p className="text-muted-foreground text-sm">No yield data available to summarize.</p>
-           )}
         </div>
 
-        <div className="border-t pt-4">
-          <h3 className="text-lg font-semibold mb-2 text-foreground/90">Chat with AgriData AI</h3>
-           <ScrollArea className="h-[250px] w-full rounded-md border p-3 mb-3 bg-muted/20" ref={scrollAreaRef}>
+        <div className="border-t pt-3">
+          <h3 className="text-base font-semibold mb-1.5 text-foreground/90">Chat with AgriData AI</h3>
+           <ScrollArea className="h-[200px] w-full rounded-md border p-2.5 mb-2.5 bg-muted/20" ref={scrollAreaRef}>
             {chatMessages.map((msg, index) => (
               <div
                 key={index}
                 className={cn(
-                  "mb-3 p-3 rounded-lg text-sm flex gap-x-2 items-start",
+                  "mb-2.5 p-2.5 rounded-lg text-sm flex gap-x-2 items-start",
                   msg.role === 'user' ? 'bg-primary/10 text-primary justify-end' : 'bg-secondary text-secondary-foreground'
                 )}
               >
@@ -187,7 +178,7 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
               </div>
             ))}
             {isLoadingChatResponse && (
-                 <div className="flex items-center space-x-2 text-muted-foreground p-2 justify-start">
+                 <div className="flex items-center space-x-2 text-muted-foreground p-2 justify-start text-sm">
                     <Bot className="h-5 w-5 shrink-0 text-primary animate-pulse" />
                     <Loader2 className="h-4 w-4 animate-spin" />
                     <span>AI is thinking...</span>
@@ -195,8 +186,8 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
             )}
             {chatMessages.length === 0 && !isLoadingChatResponse && (
                  noDataToChat ?
-                 <p className="text-muted-foreground text-center py-16">No data available to chat about.</p> :
-                 <p className="text-muted-foreground text-center py-16">Ask about yield or consumption data to start the chat.</p>
+                 <p className="text-muted-foreground text-center py-10 text-sm">No data available to chat about.</p> :
+                 <p className="text-muted-foreground text-center py-10 text-sm">Ask about yield or consumption data to start the chat.</p>
             )}
           </ScrollArea>
           {chatError && (
@@ -205,7 +196,10 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
               <span>{chatError}</span>
             </div>
           )}
-          <div className="flex items-start gap-2">
+        </div>
+      </CardContent>
+      <CardFooter className="p-4 border-t">
+        <div className="flex items-start gap-2 w-full">
             <Textarea
               ref={textareaRef}
               placeholder={noDataToChat ? "No data available to chat about." : "Ask about yield trends, alerts, consumption, or historical data..."}
@@ -219,13 +213,12 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
             <Button
               onClick={handleSendMessage}
               disabled={isLoadingChatResponse || !currentUserInput.trim() || noDataToChat}
-              className="h-auto py-2.5"
+              className="h-auto py-2.5 px-3" 
             >
-              <Send className="h-4 w-4 mr-0 sm:mr-2" /> <span className="hidden sm:inline">Send</span>
+              <Send className="h-4 w-4" /> 
             </Button>
           </div>
-        </div>
-      </CardContent>
+      </CardFooter>
     </Card>
   );
 }

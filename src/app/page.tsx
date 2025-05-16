@@ -1,24 +1,73 @@
 
+'use client'; 
+
+import * as React from 'react'; // Import React for useEffect
+import { useState } from 'react'; // Import useState
 import { getHistoricalRiceYield } from '@/services/philippines-statistics-authority';
 import { getConsumptionData } from '@/services/consumption-data';
-import { analyzeYieldData } from '@/lib/analysis';
+import { analyzeYieldData, type ProvinceYieldAnalysis } from '@/lib/analysis';
+import type { RiceYield } from '@/services/philippines-statistics-authority';
+import type { RegionConsumptionAnalysis } from '@/types/consumption';
 import { YieldTable } from '@/components/YieldTable';
 import { AlertNotifications } from '@/components/AlertNotifications';
 import { PhilippinesMap } from '@/components/PhilippinesMap';
 import { ConsumptionTable } from '@/components/ConsumptionTable';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Package, BarChart3, MapPin, AreaChart } from 'lucide-react';
-import { AIInsightsBox } from '@/components/AIInsightsBox'; // Import AIInsightsBox
-import { FilterableHistoricalYieldTable } from '@/components/FilterableHistoricalYieldTable';
+import { Package, BarChart3, MapPin, AreaChart, Bot } from 'lucide-react';
+import { AIInsightsBox } from '@/components/AIInsightsBox';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+
+export default function Home() {
+  const [rawYieldData, setRawYieldData] = useState<RiceYield[]>([]);
+  const [consumptionData, setConsumptionData] = useState<RegionConsumptionAnalysis[]>([]);
+  const [analyzedYieldData, setAnalyzedYieldData] = useState<ProvinceYieldAnalysis[]>([]);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  React.useEffect(() => {
+    async function fetchData() {
+      setIsLoading(true);
+      try {
+        const [yieldData, consData] = await Promise.all([
+          getHistoricalRiceYield(),
+          getConsumptionData(),
+        ]);
+        
+        setRawYieldData(yieldData);
+        setConsumptionData(consData);
+        
+        // Ensure analyzeYieldData is called only after yieldData is fetched
+        if (yieldData && yieldData.length > 0) {
+          setAnalyzedYieldData(analyzeYieldData(yieldData));
+        } else {
+          setAnalyzedYieldData([]); // Set to empty if no yield data
+        }
+
+      } catch (error) {
+        console.error("Error fetching data for Home page:", error);
+        // Optionally set error states here to display to the user
+        setRawYieldData([]);
+        setConsumptionData([]);
+        setAnalyzedYieldData([]);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
 
 
-export default async function Home() {
-  const [rawYieldData, consumptionData] = await Promise.all([
-    getHistoricalRiceYield(),
-    getConsumptionData(),
-  ]);
-
-  const analyzedYieldData = analyzeYieldData(rawYieldData);
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <div className="flex flex-col items-center">
+          <Package className="h-12 w-12 text-primary animate-bounce" />
+          <p className="text-xl font-semibold text-primary mt-4">Loading AgriYield Insights...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -30,19 +79,13 @@ export default async function Home() {
       </header>
 
       <main className="flex-1 p-4 md:p-6 lg:p-8 space-y-6">
-        <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-4">
-          <div className="md:col-span-1 lg:col-span-1 space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+          <div className="md:col-span-5 lg:col-span-4 space-y-6">
              <AlertNotifications data={analyzedYieldData} />
-             {/* AIInsightsBox moved here */}
-             <AIInsightsBox 
-                analyzedYieldData={analyzedYieldData} 
-                allHistoricalYieldData={rawYieldData} 
-                consumptionData={consumptionData} 
-              />
              <PhilippinesMap data={analyzedYieldData} />
           </div>
 
-          <div className="md:col-span-2 lg:col-span-3 space-y-6">
+          <div className="md:col-span-7 lg:col-span-8 space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
@@ -50,7 +93,6 @@ export default async function Home() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {/* Pass rawYieldData (as allHistoricalData) to YieldTable */}
                 <YieldTable latestAnalyzedData={analyzedYieldData} allHistoricalData={rawYieldData} />
               </CardContent>
             </Card>
@@ -65,11 +107,30 @@ export default async function Home() {
                  <ConsumptionTable consumptionData={consumptionData} />
               </CardContent>
             </Card>
-            
-            <FilterableHistoricalYieldTable allHistoricalData={rawYieldData} />
           </div>
         </div>
       </main>
+
+      <Button
+        variant="outline"
+        size="icon"
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 z-50"
+        onClick={() => setIsChatOpen(true)}
+        aria-label="Open AI Chat"
+      >
+        <Bot className="h-7 w-7" />
+      </Button>
+
+      <Dialog open={isChatOpen} onOpenChange={setIsChatOpen}>
+        <DialogContent className="sm:max-w-[600px] p-0 max-h-[80vh] flex flex-col">
+            <AIInsightsBox 
+                analyzedYieldData={analyzedYieldData} 
+                allHistoricalYieldData={rawYieldData} 
+                consumptionData={consumptionData} 
+            />
+        </DialogContent>
+      </Dialog>
+
 
       <footer className="border-t bg-card py-4 px-4 md:px-6 text-center text-sm text-muted-foreground">
         Data sourced from PSA | AgriYield Insights &copy; {new Date().getFullYear()}

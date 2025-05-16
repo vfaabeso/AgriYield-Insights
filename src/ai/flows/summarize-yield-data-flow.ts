@@ -24,7 +24,7 @@ export type SummarizeYieldTableOutput = z.infer<typeof SummarizeYieldTableOutput
 
 export async function summarizeYieldTable(input: SummarizeYieldTableInput): Promise<SummarizeYieldTableOutput> {
   if (!input.tableData || input.tableData.length === 0) {
-    return { summary: "No data currently displayed in the table to summarize. Adjust filters to see more data." };
+    return { summary: "No data currently displayed in the table to summarize. Adjust filters or wait for data to load." };
   }
   return summarizeYieldTableFlow(input);
 }
@@ -92,3 +92,4 @@ const summarizeYieldTableFlow = ai.defineFlow(
     }
   }
 );
+
