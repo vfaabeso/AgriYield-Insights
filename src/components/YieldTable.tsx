@@ -44,6 +44,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
 
   const overallLatestYear = useMemo(() => {
     if (!latestAnalyzedData || latestAnalyzedData.length === 0) return new Date().getFullYear();
+    // Find the maximum year present in the 'year' field of the latestAnalyzedData
     return latestAnalyzedData.reduce((maxYear, item) => Math.max(maxYear, item.year), 0) || new Date().getFullYear();
   }, [latestAnalyzedData]);
 
@@ -80,14 +81,17 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
         valA = a.isBelowThreshold;
         valB = b.isBelowThreshold;
         if (sortConfig.direction === 'asc') { // Alerts first
-          return (valA === valB) ? 0 : valA ? -1 : 1;
+          if (valA === valB) return a.province.localeCompare(b.province); // Secondary sort
+          return valA ? -1 : 1;
         } else { // Stable first
-          return (valA === valB) ? 0 : valA ? 1 : -1;
+          if (valA === valB) return a.province.localeCompare(b.province); // Secondary sort
+          return valA ? 1 : -1;
         }
       } else if (sortConfig.key === 'province') {
         valA = a.province.toLowerCase();
         valB = b.province.toLowerCase();
       } else {
+        // Ensure a numeric value for sorting, default to 0 if undefined or not a number
         valA = Number(a[sortConfig.key as keyof ProvinceYieldAnalysis]) || 0;
         valB = Number(b[sortConfig.key as keyof ProvinceYieldAnalysis]) || 0;
       }
@@ -99,7 +103,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
       if (valA > valB) {
         return sortConfig.direction === 'asc' ? 1 : -1;
       }
-      // Secondary sort by province name if primary values are equal
+      // Secondary sort by province name if primary values are equal and not sorting by province itself
       if (sortConfig.key !== 'province') {
         return a.province.localeCompare(b.province);
       }
@@ -152,110 +156,106 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
   return (
     <>
       <CardHeader>
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
-            <div className="flex-1">
-                 <CardDescription>
-                    Filter by province, latest data year, and sort the table. Yields in mt/ha.
-                 </CardDescription>
-            </div>
-             <div className="flex flex-wrap justify-end gap-2 w-full sm:w-auto">
-                <Popover open={isProvincePopoverOpen} onOpenChange={setIsProvincePopoverOpen}>
-                    <PopoverTrigger asChild>
-                        <Button
-                            variant="outline"
-                            role="combobox"
-                            aria-expanded={isProvincePopoverOpen}
-                            className="w-full sm:w-[180px] justify-between"
-                        >
-                            <ListFilter className="mr-2 h-4 w-4 shrink-0" />
-                            <span className="truncate">
-                                {selectedProvinces.length > 0
-                                    ? selectedProvinces.length === 1
-                                        ? selectedProvinces[0]
-                                        : `${selectedProvinces.length} Selected`
-                                    : "Provinces..."}
-                            </span>
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[250px] p-0">
-                        <Command>
-                            <CommandInput 
-                                placeholder="Search province..." 
-                                value={provinceSearch}
-                                onValueChange={setProvinceSearch}
-                            />
-                            <CommandList>
-                                <CommandEmpty>No province found.</CommandEmpty>
-                                <CommandGroup>
-                                    {filteredUniqueProvinces.map((province) => (
-                                    <CommandItem
-                                        key={province}
-                                        value={province}
-                                        onSelect={() => {
-                                            toggleProvinceSelection(province);
-                                        }}
-                                    >
-                                        <CheckIcon
-                                        className={cn(
-                                            "mr-2 h-4 w-4",
-                                            selectedProvinces.includes(province) ? "opacity-100" : "opacity-0"
-                                        )}
-                                        />
-                                        {province}
-                                    </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                            {selectedProvinces.length > 0 && (
-                                <Button variant="ghost" size="sm" className="w-full justify-center mt-1" onClick={() => setSelectedProvinces([])}>
-                                    Clear selection
-                                </Button>
-                            )}
-                        </Command>
-                    </PopoverContent>
-                </Popover>
+        <CardDescription>
+          Filter by province, latest data year, and sort the table. Yields in mt/ha.
+        </CardDescription>
+        <div className="flex flex-wrap justify-start sm:justify-end gap-2 w-full sm:w-auto pt-2">
+            <Popover open={isProvincePopoverOpen} onOpenChange={setIsProvincePopoverOpen}>
+                <PopoverTrigger asChild>
+                    <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={isProvincePopoverOpen}
+                        className="w-full sm:w-[180px] justify-between"
+                    >
+                        <ListFilter className="mr-2 h-4 w-4 shrink-0" />
+                        <span className="truncate">
+                            {selectedProvinces.length > 0
+                                ? selectedProvinces.length === 1
+                                    ? selectedProvinces[0]
+                                    : `${selectedProvinces.length} Selected`
+                                : "Provinces..."}
+                        </span>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[250px] p-0">
+                    <Command>
+                        <CommandInput 
+                            placeholder="Search province..." 
+                            value={provinceSearch}
+                            onValueChange={setProvinceSearch}
+                        />
+                        <CommandList>
+                            <CommandEmpty>No province found.</CommandEmpty>
+                            <CommandGroup>
+                                {filteredUniqueProvinces.map((province) => (
+                                <CommandItem
+                                    key={province}
+                                    value={province}
+                                    onSelect={() => {
+                                        toggleProvinceSelection(province);
+                                    }}
+                                >
+                                    <CheckIcon
+                                    className={cn(
+                                        "mr-2 h-4 w-4",
+                                        selectedProvinces.includes(province) ? "opacity-100" : "opacity-0"
+                                    )}
+                                    />
+                                    {province}
+                                </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        </CommandList>
+                        {selectedProvinces.length > 0 && (
+                            <Button variant="ghost" size="sm" className="w-full justify-center mt-1" onClick={() => setSelectedProvinces([])}>
+                                Clear selection
+                            </Button>
+                        )}
+                    </Command>
+                </PopoverContent>
+            </Popover>
 
-                <Select value={selectedYearFilter} onValueChange={setSelectedYearFilter}>
-                    <SelectTrigger className="w-full sm:w-[150px]">
-                        <CalendarDays className="mr-2 h-4 w-4 shrink-0" />
-                        <SelectValue placeholder="Year (Latest)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Latest</SelectItem>
-                        {uniqueYearsForFilter.map(year => (
-                            <SelectItem key={year} value={year}>
-                                {year}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+            <Select value={selectedYearFilter} onValueChange={setSelectedYearFilter}>
+                <SelectTrigger className="w-full sm:w-[150px]">
+                    <CalendarDays className="mr-2 h-4 w-4 shrink-0" />
+                    <SelectValue placeholder="Year (Latest)" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All Latest</SelectItem>
+                    {uniqueYearsForFilter.map(year => (
+                        <SelectItem key={year} value={year}>
+                            {year}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
 
-                 <Select
-                    value={`${sortConfig.key}-${sortConfig.direction}`}
-                    onValueChange={(value) => {
-                        const [key, direction] = value.split('-') as [SortKey, SortDirection];
-                        setSortConfig({ key, direction });
-                    }}
-                >
-                    <SelectTrigger className="w-full sm:w-[170px]">
-                         <ArrowUpDown className="mr-2 h-4 w-4 shrink-0" />
-                        <SelectValue placeholder="Sort..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="province-asc">Province (A-Z)</SelectItem>
-                        <SelectItem value="province-desc">Province (Z-A)</SelectItem>
-                        <SelectItem value="yield-desc">Latest Yield (High)</SelectItem>
-                        <SelectItem value="yield-asc">Latest Yield (Low)</SelectItem>
-                        <SelectItem value="threeYearAverageYield-desc">Avg. '20-'22 (High)</SelectItem>
-                        <SelectItem value="threeYearAverageYield-asc">Avg. '20-'22 (Low)</SelectItem>
-                        <SelectItem value="averageYield-desc">Overall Avg. (High)</SelectItem>
-                        <SelectItem value="averageYield-asc">Overall Avg. (Low)</SelectItem>
-                        <SelectItem value="status-asc">Status (Alerts First)</SelectItem>
-                        <SelectItem value="status-desc">Status (Stable First)</SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
+             <Select
+                value={`${sortConfig.key}-${sortConfig.direction}`}
+                onValueChange={(value) => {
+                    const [key, direction] = value.split('-') as [SortKey, SortDirection];
+                    setSortConfig({ key, direction });
+                }}
+            >
+                <SelectTrigger className="w-full sm:w-[170px]">
+                     <ArrowUpDown className="mr-2 h-4 w-4 shrink-0" />
+                    <SelectValue placeholder="Sort..." />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="province-asc">Province (A-Z)</SelectItem>
+                    <SelectItem value="province-desc">Province (Z-A)</SelectItem>
+                    <SelectItem value="yield-desc">Latest Yield (High)</SelectItem>
+                    <SelectItem value="yield-asc">Latest Yield (Low)</SelectItem>
+                    <SelectItem value="threeYearAverageYield-desc">Avg. '20-'22 (High)</SelectItem>
+                    <SelectItem value="threeYearAverageYield-asc">Avg. '20-'22 (Low)</SelectItem>
+                    <SelectItem value="averageYield-desc">Overall Avg. (High)</SelectItem>
+                    <SelectItem value="averageYield-asc">Overall Avg. (Low)</SelectItem>
+                    <SelectItem value="status-asc">Status (Alerts First)</SelectItem>
+                    <SelectItem value="status-desc">Status (Stable First)</SelectItem>
+                </SelectContent>
+            </Select>
         </div>
       </CardHeader>
 
@@ -356,3 +356,4 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
     </>
   );
 }
+

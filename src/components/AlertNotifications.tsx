@@ -46,9 +46,12 @@ export function AlertNotifications({ data }: AlertNotificationsProps) {
           {alerts.map((item) => (
             <li key={item.province} className="flex flex-col p-2 rounded-md hover:bg-accent/10 gap-1">
               <span className="font-medium text-sm sm:text-base truncate" title={item.province}>{item.province}</span>
-               <Badge variant="destructive" className="bg-accent text-accent-foreground whitespace-nowrap text-xs px-2 py-0.5 w-full"> {/* Removed self-start, added w-full */}
+               <Badge 
+                 variant="destructive" 
+                 className="bg-accent text-accent-foreground text-xs px-2 py-1 w-full whitespace-pre-line text-center"
+               >
                  <AlertTriangle className="mr-1 h-3 w-3" />
-                 2022: {formatNumber(item.yield2022)} (Avg: {formatNumber(item.threeYearAverageYield)})
+                 {`2022: ${formatNumber(item.yield2022)}\n(Avg: ${formatNumber(item.threeYearAverageYield)})`}
               </Badge>
             </li>
           ))}
@@ -57,3 +60,4 @@ export function AlertNotifications({ data }: AlertNotificationsProps) {
     </Card>
   );
 }
+
