@@ -60,6 +60,7 @@ Transform the input array into an array of objects, where each object has the fo
   "year": "number (the identified year)",
   "yield": "number (the identified annual yield value in metric tons per hectare)"
 }
+Each object in the output array MUST conform to this structure and contain all three fields.
 
 Follow these rules for transformation:
 
@@ -88,14 +89,20 @@ Follow these rules for transformation:
         *   Scan all column headers in that row.
         *   Identify columns that match the pattern "[Year] Annual" (e.g., "1990 Annual", "2021 Annual"). The [Year] part will be a four-digit number.
         *   For each such column found:
-            *   The "year" is the numeric part extracted from the column header (e.g., 1990 from "1990 Annual").
-            *   The "yield" is the value in that cell for the current row.
-            *   If the yield value is the string "N/A", or if it's missing, or if it cannot be parsed into a valid number, you should consider this specific year's data for this row as invalid. It should not contribute to an output record. Only proceed if the yield is a valid number. Ensure the yield value is treated as a number.
+            *   The "year" is the numeric part extracted from the column header (e.g., 1990 from "1990 Annual"). This MUST be a valid number.
+            *   The "yield" is the value in that cell for the current row. This MUST be a valid number.
+            *   If the yield value is the string "N/A", or if it's missing, or if it cannot be parsed into a valid number, this specific year's data for this row is considered invalid. It should not contribute to an output record for this year.
+            *   Similarly, if the year cannot be extracted as a valid number from the column header, it should not be used.
 
-4.  **Construct Output Objects**:
-    *   After considering all input rows and applying the Geolocation filter, Ecosystem/Croptype prioritization, and Year/Yield extraction:
-    *   For every valid combination of province, year, and numeric yield value identified according to all rules above, create an output object: \`{"province": "ProvinceName", "year": YYYY, "yield": YieldValue}\`.
-    *   Ensure that the final list of output objects contains at most one entry for each (province, year) pair, based on the prioritization in rule 2.
+4.  **Construct Output Objects (Strict Adherence)**:
+    *   After considering all input rows and applying the Geolocation filter (Rule 1), Ecosystem/Croptype prioritization (Rule 2), and Year/Yield extraction (Rule 3):
+    *   An output object \`{"province": "ProvinceName", "year": YYYY, "yield": YieldValue}\` should ONLY be created if:
+        a.  "ProvinceName" is a valid province identified according to Rule 1.
+        b.  YYYY is a valid, numeric year extracted according to Rule 3.
+        c.  YieldValue is a valid, numeric yield extracted according to Rule 3 (not "N/A" or unparseable).
+    *   If, for a processed input row (or combination of rows for a province due to croptype prioritization), a valid numeric \`year\` AND a valid numeric \`yield\` cannot be determined for a potential annual entry, then NO output object should be generated for that specific annual entry.
+    *   The final list of output objects MUST contain at most one entry for each (\`province\`, \`year\`) pair, based on the prioritization in rule 2.
+    *   Every object in the final output array must have all three properties: \`province\`, \`year\`, and \`yield\`. Do not include objects that are missing any of these.
 
 Example of processing logic for Geolocation:
 - "Geolocation": "Abra" -> Process as province "Abra".
@@ -106,7 +113,7 @@ Example of processing logic for Geolocation:
 Input data:
 {{{jsonData}}}
 
-Generate a JSON array of the structured rice yield data. Make sure the output is just the array, without any surrounding text or explanations.
+Generate a JSON array of the structured rice yield data. Make sure the output is just the array, without any surrounding text or explanations, and that every object in the array strictly adheres to the defined schema with all required fields present and valid.
 `,
 });
 
@@ -124,7 +131,7 @@ const interpretYieldDataFlow = ai.defineFlow(
       console.error(
         `Error within interpretYieldDataFlow execution for prompt "${yieldPrompt.name}":`,
         flowError.message || flowError,
-        flowError.stack
+        flowError.stack // Log the full stack trace for more details
       );
       return []; // Return empty array on error
     }
