@@ -4,7 +4,7 @@
 import type { ProvinceYieldAnalysis } from '@/lib/analysis';
 import type { RiceYield } from '@/services/philippines-statistics-authority';
 import type { RegionConsumptionAnalysis } from '@/types/consumption';
-import { summarizeYieldTable } from '@/ai/flows/summarize-yield-data-flow';
+import { summarizeAgriData } from '@/ai/flows/summarize-agri-data-flow'; // Updated import
 import { chatWithAgriData, type ChatMessage } from '@/ai/flows/chat-with-agri-data-flow';
 import { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,8 +43,11 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
   }, [chatMessages]);
 
   useEffect(() => {
-    if (!analyzedYieldData || analyzedYieldData.length === 0) {
-      setSummary("No yield data available to summarize at the moment. Adjust table filters or wait for data to load.");
+    const hasYieldData = analyzedYieldData && analyzedYieldData.length > 0;
+    const hasConsumptionData = consumptionData && consumptionData.length > 0;
+
+    if (!hasYieldData && !hasConsumptionData) {
+      setSummary("No agricultural data available to summarize at the moment. Please wait for data to load.");
       setIsLoadingSummary(false);
       setSummaryError(null);
       return;
@@ -54,12 +57,17 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
       setIsLoadingSummary(true);
       setSummaryError(null);
       try {
-        const yieldDataForAISummary = analyzedYieldData.map(item => ({
+        // Ensure data passed is an array, even if empty, to match flow's optional array type
+        const yieldDataForAISummary = (analyzedYieldData || []).map(item => ({
           ...item,
           yield2022: item.yield2022 === undefined ? null : item.yield2022,
         }));
+        const consumptionDataForAISummary = consumptionData || [];
 
-        const result = await summarizeYieldTable({ tableData: yieldDataForAISummary });
+        const result = await summarizeAgriData({ 
+          tableData: yieldDataForAISummary,
+          consumptionData: consumptionDataForAISummary
+        });
         setSummary(result.summary);
       } catch (error) {
         console.error("Error fetching AI summary:", error);
@@ -70,10 +78,16 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
       }
     };
     fetchSummary();
-  }, [analyzedYieldData]);
+  }, [analyzedYieldData, consumptionData]); // Added consumptionData dependency
 
   const handleSendMessage = async () => {
     if (!currentUserInput.trim()) return;
+
+    // Defensive checks: ensure data arrays are actually arrays before proceeding
+    const currentYieldAnalysis = Array.isArray(analyzedYieldData) ? analyzedYieldData : [];
+    const currentHistoricalYield = Array.isArray(allHistoricalYieldData) ? allHistoricalYieldData : [];
+    const currentConsumptionData = Array.isArray(consumptionData) ? consumptionData : [];
+    
     const newUserMessage: ChatMessage = { role: 'user', content: currentUserInput.trim() };
     setChatMessages(prev => [...prev, newUserMessage]);
     const currentQuery = currentUserInput.trim();
@@ -82,20 +96,17 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
     setChatError(null);
 
     try {
-      const yieldAnalysisForAI = analyzedYieldData.map(item => ({
+      const yieldAnalysisForAI = currentYieldAnalysis.map(item => ({
         ...item,
         yield2022: item.yield2022 === undefined ? null : item.yield2022,
       }));
       
-      const historicalYieldForAI = allHistoricalYieldData || [];
-      const consumptionForAI = consumptionData || [];
-
       const inputForFlow = {
         currentUserQuery: currentQuery,
-        chatHistory: chatMessages,
+        chatHistory: chatMessages, // Pass current chatMessages which now includes the latest user message
         latestYieldAnalysis: yieldAnalysisForAI,
-        allHistoricalYieldData: historicalYieldForAI,
-        regionConsumptionData: consumptionForAI,
+        allHistoricalYieldData: currentHistoricalYield,
+        regionConsumptionData: currentConsumptionData,
       };
 
       const result = await chatWithAgriData(inputForFlow);
@@ -103,6 +114,8 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
     } catch (error: any) {
       console.error("Error fetching AI chat response:", error);
       setChatError("AI failed to respond. Please try again.");
+      // Optionally, add a system message to chatMessages about the error
+      // setChatMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I couldn't process that. Please try again." }]);
     } finally {
       setIsLoadingChatResponse(false);
       textareaRef.current?.focus();
@@ -121,12 +134,9 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
     (!allHistoricalYieldData || allHistoricalYieldData.length === 0) &&
     (!consumptionData || consumptionData.length === 0)
   );
-  const summaryPromptText = "Quick summaries of provincial rice yield & insights on regional consumption data."
+  const summaryPromptText = "Quick summaries of provincial rice yield trends & regional consumption data.";
 
   return (
-    // The outer Card is removed if this component is rendered directly in DialogContent
-    // If AIInsightsBox itself should be a Card, then keep it. For Dialog, usually content is directly there.
-    // For now, keeping it as a Card that will be inside the Dialog.
     <Card className="flex flex-col h-full w-full shadow-none border-none rounded-none"> 
       <CardHeader className="pt-4 pb-2 px-4 border-b">
         <CardTitle className="flex items-center text-lg">
@@ -139,7 +149,7 @@ export function AIInsightsBox({ analyzedYieldData, allHistoricalYieldData, consu
       </CardHeader>
       <CardContent className="p-4 space-y-3 flex-1 overflow-y-auto">
         <div>
-          <h3 className="text-base font-semibold mb-1.5 text-foreground/90">Data Summary (Yield Table View)</h3>
+          <h3 className="text-base font-semibold mb-1.5 text-foreground/90">Data Summary</h3>
           {isLoadingSummary && (
             <div className="flex items-center space-x-2 text-muted-foreground text-sm">
               <Loader2 className="h-4 w-4 animate-spin" />
