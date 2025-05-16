@@ -6,7 +6,7 @@ import { YieldTable } from '@/components/YieldTable';
 import { TradeDataSection } from '@/components/TradeDataSection';
 import { AlertNotifications } from '@/components/AlertNotifications';
 import { PhilippinesMap } from '@/components/PhilippinesMap';
-// import { FilterableHistoricalYieldTable } from '@/components/FilterableHistoricalYieldTable'; // Import the new component
+import { FilterableHistoricalYieldTable } from '@/components/FilterableHistoricalYieldTable'; // Import the component
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Package, BarChart3, MapPin, ListTree } from 'lucide-react';
@@ -43,6 +43,7 @@ export default async function Home() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
+                {/* Pass rawYieldData as allHistoricalData to YieldTable for the AI Chatbot */}
                 <YieldTable latestAnalyzedData={analyzedYieldData} allHistoricalData={rawYieldData} />
               </CardContent>
             </Card>
@@ -50,8 +51,8 @@ export default async function Home() {
             {/* Trade Data Section (Chart with Dropdown + Table) */}
             <TradeDataSection allTradeData={tradeData} />
 
-            {/* New Filterable Historical Yield Table REMOVED */}
-            {/* <FilterableHistoricalYieldTable allHistoricalData={rawYieldData} /> */}
+            {/* New Filterable Historical Yield Table */}
+            <FilterableHistoricalYieldTable allHistoricalData={rawYieldData} />
           </div>
         </div>
       </main>
@@ -62,4 +63,3 @@ export default async function Home() {
     </div>
   );
 }
-
