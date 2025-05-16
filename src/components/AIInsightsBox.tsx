@@ -2,6 +2,7 @@
 'use client';
 
 import type { ProvinceYieldAnalysis } from '@/lib/analysis';
+import type { RiceYield } from '@/services/philippines-statistics-authority'; // Import RiceYield
 import { summarizeYieldTable } from '@/ai/flows/summarize-yield-data-flow';
 import { chatWithYieldData, type ChatMessage } from '@/ai/flows/chat-with-yield-data-flow';
 import { useEffect, useState, useRef } from 'react';
@@ -14,9 +15,10 @@ import { cn } from '@/lib/utils';
 
 interface AIInsightsBoxProps {
   processedTableData: ProvinceYieldAnalysis[];
+  allHistoricalData: RiceYield[]; // Add prop for all historical data
 }
 
-export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
+export function AIInsightsBox({ processedTableData, allHistoricalData }: AIInsightsBoxProps) {
   const [summary, setSummary] = useState<string | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState<boolean>(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
@@ -86,10 +88,14 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
         yield2022: item.yield2022 === undefined ? null : item.yield2022,
       }));
 
+      // Ensure allHistoricalData is passed, even if it's empty
+      const historicalDataForAI = allHistoricalData || []; 
+
       const result = await chatWithYieldData({
         currentUserQuery: currentQuery,
-        chatHistory: chatMessages, // Send history *before* adding the new user message for the AI context
+        chatHistory: chatMessages, 
         tableData: tableDataForAI,
+        allHistoricalYieldData: historicalDataForAI, // Pass all historical data
       });
       setChatMessages(prev => [...prev, { role: 'assistant', content: result.aiResponse }]);
     } catch (error) {
@@ -107,6 +113,8 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
       handleSendMessage();
     }
   };
+  
+  const noDataToChat = (processedTableData.length === 0 && (!allHistoricalData || allHistoricalData.length === 0));
 
   return (
     <Card className="mt-6">
@@ -116,12 +124,12 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
           AI-Powered Insights & Chat
         </CardTitle>
         <CardDescription>
-          Get quick summaries and ask questions about the displayed yield data.
+          Get quick summaries and ask questions about the displayed yield data (recent & historical).
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <h3 className="text-lg font-semibold mb-2 text-foreground/90">Data Summary</h3>
+          <h3 className="text-lg font-semibold mb-2 text-foreground/90">Data Summary (Current Table View)</h3>
           {isLoadingSummary && (
             <div className="flex items-center space-x-2 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -167,7 +175,9 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
                 </div>
             )}
             {chatMessages.length === 0 && !isLoadingChatResponse && (
-                <p className="text-muted-foreground text-center py-16">Ask a question about the table data to start the chat.</p>
+                 noDataToChat ?
+                 <p className="text-muted-foreground text-center py-16">No data available to chat about.</p> :
+                 <p className="text-muted-foreground text-center py-16">Ask a question about current or historical yield data to start the chat.</p>
             )}
           </ScrollArea>
           {chatError && (
@@ -179,17 +189,17 @@ export function AIInsightsBox({ processedTableData }: AIInsightsBoxProps) {
           <div className="flex items-start gap-2">
             <Textarea
               ref={textareaRef}
-              placeholder={processedTableData.length > 0 ? "Ask about trends, alerts, or specific provinces..." : "No table data to chat about."}
+              placeholder={noDataToChat ? "No data available to chat about." : "Ask about trends, alerts, or specific historical years..."}
               value={currentUserInput}
               onChange={(e) => setCurrentUserInput(e.target.value)}
               onKeyDown={handleKeyDown}
               className="flex-1 text-sm min-h-[40px]"
               rows={1}
-              disabled={isLoadingChatResponse || processedTableData.length === 0}
+              disabled={isLoadingChatResponse || noDataToChat}
             />
             <Button
               onClick={handleSendMessage}
-              disabled={isLoadingChatResponse || !currentUserInput.trim() || processedTableData.length === 0}
+              disabled={isLoadingChatResponse || !currentUserInput.trim() || noDataToChat}
               className="h-auto py-2.5" // Adjust button height to better match textarea
             >
               <Send className="h-4 w-4 mr-0 sm:mr-2" /> <span className="hidden sm:inline">Send</span>

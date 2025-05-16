@@ -15,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, TrendingUp, Minus, ChevronsUpDown, CheckIcon, Search, ListFilter, SortAsc, SortDesc, CalendarDays, ArrowUpDown, Eye, EyeOff } from 'lucide-react';
+import { AlertTriangle, TrendingUp, Minus, ChevronsUpDown, CheckIcon, ListFilter, SortAsc, SortDesc, CalendarDays, ArrowUpDown, Eye, EyeOff } from 'lucide-react';
 import { LineChart, Line, ResponsiveContainer, Tooltip as ChartTooltipRecharts } from 'recharts';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -101,6 +101,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
       if (valA > valB) {
         return sortConfig.direction === 'asc' ? 1 : -1;
       }
+      // Secondary sort by province name if primary sort values are equal
       if (sortConfig.key !== 'province') {
         return a.province.localeCompare(b.province);
       }
@@ -163,7 +164,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                         variant="outline"
                         role="combobox"
                         aria-expanded={isProvincePopoverOpen}
-                        className="w-full sm:w-auto sm:min-w-[180px] justify-between" // Adjusted width
+                        className="w-full sm:w-auto sm:min-w-[180px] justify-between"
                     >
                         <ListFilter className="mr-2 h-4 w-4 shrink-0" />
                         <span className="truncate">
@@ -215,7 +216,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
             </Popover>
 
             <Select value={selectedYearFilter} onValueChange={setSelectedYearFilter}>
-                <SelectTrigger className="w-full sm:w-auto sm:min-w-[150px]"> {/* Adjusted width */}
+                <SelectTrigger className="w-full sm:w-auto sm:min-w-[150px]">
                     <CalendarDays className="mr-2 h-4 w-4 shrink-0" />
                     <SelectValue placeholder="Year (Latest)" />
                 </SelectTrigger>
@@ -236,7 +237,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                     setSortConfig({ key, direction });
                 }}
             >
-                <SelectTrigger className="w-full sm:w-auto sm:min-w-[170px]"> {/* Adjusted width */}
+                <SelectTrigger className="w-full sm:w-auto sm:min-w-[170px]">
                      <ArrowUpDown className="mr-2 h-4 w-4 shrink-0" />
                     <SelectValue placeholder="Sort..." />
                 </SelectTrigger>
@@ -351,8 +352,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
         </CardFooter>
       )}
       
-      {/* AI Insights Box integrated here */}
-      <AIInsightsBox processedTableData={displayedData} />
+      <AIInsightsBox processedTableData={displayedData} allHistoricalData={allHistoricalData} />
     </>
   );
 }

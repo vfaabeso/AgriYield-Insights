@@ -4,6 +4,7 @@
  *
  * - ProvinceYieldAnalysisSchema - Zod schema for ProvinceYieldAnalysis.
  * - ProvinceYieldAnalysisForAI - TypeScript type inferred from ProvinceYieldAnalysisSchema.
+ * - RiceYieldSchema - Zod schema for basic RiceYield data.
  */
 import {z} from 'genkit';
 
@@ -21,3 +22,11 @@ export const ProvinceYieldAnalysisSchema = z.object({
 
 export type ProvinceYieldAnalysisForAI = z.infer<typeof ProvinceYieldAnalysisSchema>;
 
+// Schema for basic historical RiceYield data
+export const RiceYieldSchema = z.object({
+  province: z.string().describe("The name of the Philippine province."),
+  year: z.number().describe("The year of the data entry."),
+  yield: z.number().describe("The rice yield in metric tons per hectare (mt/ha).")
+});
+
+export type RiceYieldForAI = z.infer<typeof RiceYieldSchema>;
