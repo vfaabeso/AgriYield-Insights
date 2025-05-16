@@ -15,14 +15,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, TrendingUp, Minus, ChevronsUpDown, CheckIcon, Search, ListFilter, SortAsc, SortDesc, CalendarDays, ArrowUpDown } from 'lucide-react';
+import { AlertTriangle, TrendingUp, Minus, ChevronsUpDown, CheckIcon, Search, ListFilter, SortAsc, SortDesc, CalendarDays, ArrowUpDown, Eye, EyeOff } from 'lucide-react';
 import { LineChart, Line, ResponsiveContainer, Tooltip as ChartTooltipRecharts } from 'recharts';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { CardDescription, CardHeader, CardTitle } from '@/components/ui/card'; // Added for structure
+import { CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'; 
 
 interface YieldTableProps {
   latestAnalyzedData: ProvinceYieldAnalysis[];
@@ -32,14 +32,18 @@ interface YieldTableProps {
 type SortKey = 'province' | 'yield' | 'threeYearAverageYield' | 'averageYield' | 'status';
 type SortDirection = 'asc' | 'desc';
 
+const INITIAL_ROW_COUNT = 15;
+
 export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTableProps) {
   const [selectedProvinces, setSelectedProvinces] = useState<string[]>([]);
   const [selectedYearFilter, setSelectedYearFilter] = useState<string>('all');
   const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: SortDirection }>({ key: 'province', direction: 'asc' });
   const [provinceSearch, setProvinceSearch] = useState('');
   const [isProvincePopoverOpen, setIsProvincePopoverOpen] = useState(false);
+  const [showAllRows, setShowAllRows] = useState(false);
 
   const overallLatestYear = useMemo(() => {
+    if (!latestAnalyzedData || latestAnalyzedData.length === 0) return new Date().getFullYear();
     return latestAnalyzedData.reduce((maxYear, item) => Math.max(maxYear, item.year), 0) || new Date().getFullYear();
   }, [latestAnalyzedData]);
 
@@ -73,20 +77,19 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
       let valA, valB;
 
       if (sortConfig.key === 'status') {
-        // true (Alert) comes before false (Stable) for 'asc'
         valA = a.isBelowThreshold;
         valB = b.isBelowThreshold;
-        if (sortConfig.direction === 'asc') {
+        if (sortConfig.direction === 'asc') { // Alerts first
           return (valA === valB) ? 0 : valA ? -1 : 1;
-        } else {
+        } else { // Stable first
           return (valA === valB) ? 0 : valA ? 1 : -1;
         }
       } else if (sortConfig.key === 'province') {
         valA = a.province.toLowerCase();
         valB = b.province.toLowerCase();
       } else {
-        valA = Number(a[sortConfig.key]) || 0;
-        valB = Number(b[sortConfig.key]) || 0;
+        valA = Number(a[sortConfig.key as keyof ProvinceYieldAnalysis]) || 0;
+        valB = Number(b[sortConfig.key as keyof ProvinceYieldAnalysis]) || 0;
       }
       
 
@@ -96,11 +99,19 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
       if (valA > valB) {
         return sortConfig.direction === 'asc' ? 1 : -1;
       }
+      // Secondary sort by province name if primary values are equal
+      if (sortConfig.key !== 'province') {
+        return a.province.localeCompare(b.province);
+      }
       return 0;
     });
 
     return filtered;
   }, [latestAnalyzedData, selectedProvinces, selectedYearFilter, sortConfig]);
+  
+  const displayedData = useMemo(() => {
+    return showAllRows ? processedData : processedData.slice(0, INITIAL_ROW_COUNT);
+  }, [processedData, showAllRows]);
 
   const getYieldForYear = (provinceName: string, year: number) => {
     const record = allHistoricalData.find(item => item.province === provinceName && item.year === year);
@@ -140,22 +151,21 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
 
   return (
     <>
-      <CardHeader> {/* Using CardHeader for filter controls */}
+      <CardHeader>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
             <div className="flex-1">
                  <CardDescription>
                     Filter by province, latest data year, and sort the table. Yields in mt/ha.
                  </CardDescription>
             </div>
-             <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-                {/* Province Filter */}
+             <div className="flex flex-wrap justify-end gap-2 w-full sm:w-auto">
                 <Popover open={isProvincePopoverOpen} onOpenChange={setIsProvincePopoverOpen}>
                     <PopoverTrigger asChild>
                         <Button
                             variant="outline"
                             role="combobox"
                             aria-expanded={isProvincePopoverOpen}
-                            className="w-full sm:w-[200px] justify-between"
+                            className="w-full sm:w-[180px] justify-between"
                         >
                             <ListFilter className="mr-2 h-4 w-4 shrink-0" />
                             <span className="truncate">
@@ -206,14 +216,13 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                     </PopoverContent>
                 </Popover>
 
-                {/* Year Filter (for item.year) */}
                 <Select value={selectedYearFilter} onValueChange={setSelectedYearFilter}>
-                    <SelectTrigger className="w-full sm:w-[180px]">
+                    <SelectTrigger className="w-full sm:w-[150px]">
                         <CalendarDays className="mr-2 h-4 w-4 shrink-0" />
                         <SelectValue placeholder="Year (Latest)" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="all">All Latest Years</SelectItem>
+                        <SelectItem value="all">All Latest</SelectItem>
                         {uniqueYearsForFilter.map(year => (
                             <SelectItem key={year} value={year}>
                                 {year}
@@ -222,7 +231,6 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                     </SelectContent>
                 </Select>
 
-                {/* Sort Controls */}
                  <Select
                     value={`${sortConfig.key}-${sortConfig.direction}`}
                     onValueChange={(value) => {
@@ -230,7 +238,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                         setSortConfig({ key, direction });
                     }}
                 >
-                    <SelectTrigger className="w-full sm:w-[180px]">
+                    <SelectTrigger className="w-full sm:w-[170px]">
                          <ArrowUpDown className="mr-2 h-4 w-4 shrink-0" />
                         <SelectValue placeholder="Sort..." />
                     </SelectTrigger>
@@ -251,14 +259,17 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
         </div>
       </CardHeader>
 
-      {processedData.length === 0 ? (
-         <p className="text-center text-muted-foreground py-10">No data matches your current filters.</p>
+      {displayedData.length === 0 ? (
+         <p className="text-center text-muted-foreground py-10">
+           {latestAnalyzedData.length > 0 ? "No data matches your current filters." : "No yield data available to display."}
+         </p>
       ) : (
       <Table>
         <TableCaption>
             Provincial Rice Yield Analysis. Yields in metric tons per hectare (mt/ha).
             {selectedProvinces.length > 0 && ` Showing data for ${selectedProvinces.length} province(s).`}
             {selectedYearFilter !== 'all' && ` Showing data where latest entry is from ${selectedYearFilter}.`}
+            {!showAllRows && processedData.length > INITIAL_ROW_COUNT && ` Displaying ${INITIAL_ROW_COUNT} of ${processedData.length} rows.`}
         </TableCaption>
         <TableHeader>
           <TableRow>
@@ -276,17 +287,17 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
             <TableHead className="text-right cursor-pointer hover:bg-muted/50" onClick={() => handleSort('averageYield')}>
               Overall Avg. {sortConfig.key === 'averageYield' && (sortConfig.direction === 'asc' ? <SortAsc className="inline ml-1 h-4 w-4" /> : <SortDesc className="inline ml-1 h-4 w-4" />)}
             </TableHead>
-            <TableHead className="text-center w-[120px]">Trend</TableHead>
+            <TableHead className="text-center w-[120px]">Trend (All Years)</TableHead>
             <TableHead className="text-center cursor-pointer hover:bg-muted/50" onClick={() => handleSort('status')}>
               Status {sortConfig.key === 'status' && (sortConfig.direction === 'asc' ? <SortAsc className="inline ml-1 h-4 w-4" /> : <SortDesc className="inline ml-1 h-4 w-4" />)}
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {processedData.map((item) => {
+          {displayedData.map((item) => {
             const sparklineData = getSparklineData(item.province);
             return (
-              <TableRow key={item.province} className={item.isBelowThreshold ? 'bg-destructive/10' : ''}>
+              <TableRow key={`${item.province}-${item.year}`} className={item.isBelowThreshold ? 'bg-destructive/10 hover:bg-destructive/20' : 'hover:bg-muted/50'}>
                 <TableCell className="font-medium">{item.province}</TableCell>
                 <TableCell className="text-right">{formatNumber(item.yield)}</TableCell>
                 <TableCell className="text-right">{getYieldForYear(item.province, overallLatestYear - 1)}</TableCell>
@@ -299,9 +310,10 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={sparklineData}>
                           <ChartTooltipRecharts
-                            contentStyle={{ fontSize: '10px', padding: '2px 5px', background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--popover-foreground))' }}
+                            contentStyle={{ fontSize: '10px', padding: '2px 5px', background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', color: 'hsl(var(--popover-foreground))', borderRadius: 'var(--radius-sm)' }}
                             labelStyle={{ display: 'none' }}
                             formatter={(value: number | string) => [formatNumber(typeof value === 'number' ? value : parseFloat(value)), 'Yield']}
+                            itemStyle={{}}
                           />
                           <Line type="monotone" dataKey="yield" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
                         </LineChart>
@@ -313,12 +325,12 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                 </TableCell>
                 <TableCell className="text-center">
                   {item.isBelowThreshold ? (
-                    <Badge variant="destructive" className="bg-accent text-accent-foreground">
+                    <Badge variant="destructive" className="bg-accent text-accent-foreground hover:bg-accent/80">
                       <AlertTriangle className="mr-1 h-3 w-3" />
                       Alert
                     </Badge>
                   ) : (
-                    <Badge variant="secondary" className="bg-primary/10 text-primary">
+                    <Badge variant="outline" className="border-primary/50 text-primary hover:bg-primary/10">
                       <TrendingUp className="mr-1 h-3 w-3" />
                       Stable
                     </Badge>
@@ -329,6 +341,17 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
           })}
         </TableBody>
       </Table>
+      )}
+      {processedData.length > INITIAL_ROW_COUNT && (
+        <CardFooter className="pt-4 justify-center">
+            <Button
+                variant="outline"
+                onClick={() => setShowAllRows(prev => !prev)}
+            >
+                {showAllRows ? <EyeOff className="mr-2" /> : <Eye className="mr-2" />}
+                {showAllRows ? "Show Fewer Rows" : `Show All ${processedData.length} Rows`}
+            </Button>
+        </CardFooter>
       )}
     </>
   );

@@ -2,7 +2,6 @@
 'use server';
 
 import { readXlsxSheetAsJson } from '@/lib/xlsx-reader';
-// Removed import for interpretYieldData AI flow
 
 /**
  * Represents rice yield data for a specific province.
@@ -38,10 +37,18 @@ function parseYieldData(jsonData: Record<string, any>[]): RiceYield[] {
     const province = row['Geolocation'] as string;
     const cropType = row['Ecosystem/Croptype'] as string;
 
-    if (!province || !cropType) {
-      // Skip rows with missing essential identifiers
+    if (!province || !cropType || typeof province !== 'string' || typeof cropType !== 'string') {
+      // Skip rows with missing or invalid essential identifiers
       return;
     }
+    
+    // Skip non-province entries (assuming provinces are not all-caps and not "PHILIPPINES")
+    if (province === "PHILIPPINES" || province === province.toUpperCase()) {
+        // This logic might be redundant if CSV is pre-cleaned, but kept for safety
+        // console.log(`Skipping aggregate geolocation: ${province}`);
+        return;
+    }
+
 
     // Iterate over columns to find "YYYY Annual" data
     for (const key in row) {
@@ -51,19 +58,20 @@ function parseYieldData(jsonData: Record<string, any>[]): RiceYield[] {
           const year = parseInt(match[1], 10);
           const yieldValueStr = row[key];
           
-          // Ensure yieldValueStr is a string or number before attempting to convert
           let yieldValueNum: number | undefined = undefined;
-          if (typeof yieldValueStr === 'number' && !isNaN(yieldValueStr)) {
+          if (typeof yieldValueStr === 'number' && !isNaN(yieldValueStr) && isFinite(yieldValueStr)) {
             yieldValueNum = yieldValueStr;
           } else if (typeof yieldValueStr === 'string') {
-            const parsed = parseFloat(yieldValueStr);
-            if (!isNaN(parsed)) {
-              yieldValueNum = parsed;
+            const cleanedStr = yieldValueStr.trim().toLowerCase();
+            if (cleanedStr === "n/a" || cleanedStr === "-" || cleanedStr === "" || cleanedStr === "na") {
+                yieldValueNum = undefined;
+            } else {
+                // Remove commas before parsing, e.g., "1,234.56"
+                const parsed = parseFloat(yieldValueStr.replace(/,/g, ''));
+                if (!isNaN(parsed) && isFinite(parsed)) {
+                    yieldValueNum = parsed;
+                }
             }
-          }
-          // Also explicitly check for "N/A" string common in datasets
-          if (yieldValueStr === "N/A") {
-            yieldValueNum = undefined;
           }
 
 
@@ -75,9 +83,9 @@ function parseYieldData(jsonData: Record<string, any>[]): RiceYield[] {
               yearlyDataByProvince[province][year] = {};
             }
 
-            if (cropType === 'Irrigated Palay') {
+            if (cropType.trim() === 'Irrigated Palay') {
               yearlyDataByProvince[province][year].irrigated = yieldValueNum;
-            } else if (cropType === 'Rainfed Palay') {
+            } else if (cropType.trim() === 'Rainfed Palay') {
               yearlyDataByProvince[province][year].rainfed = yieldValueNum;
             }
           }
@@ -93,6 +101,7 @@ function parseYieldData(jsonData: Record<string, any>[]): RiceYield[] {
       const yields = yearlyDataByProvince[province][year];
       let finalYield: number | undefined = undefined;
 
+      // Prioritize Irrigated, then Rainfed
       if (yields.irrigated !== undefined) {
         finalYield = yields.irrigated;
       } else if (yields.rainfed !== undefined) {
