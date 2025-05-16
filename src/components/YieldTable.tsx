@@ -23,6 +23,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'; 
+import { AIInsightsBox } from '@/components/AIInsightsBox';
 
 interface YieldTableProps {
   latestAnalyzedData: ProvinceYieldAnalysis[];
@@ -44,7 +45,6 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
 
   const overallLatestYear = useMemo(() => {
     if (!latestAnalyzedData || latestAnalyzedData.length === 0) return new Date().getFullYear();
-    // Find the maximum year present in the 'year' field of the latestAnalyzedData
     return latestAnalyzedData.reduce((maxYear, item) => Math.max(maxYear, item.year), 0) || new Date().getFullYear();
   }, [latestAnalyzedData]);
 
@@ -81,29 +81,26 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
         valA = a.isBelowThreshold;
         valB = b.isBelowThreshold;
         if (sortConfig.direction === 'asc') { // Alerts first
-          if (valA === valB) return a.province.localeCompare(b.province); // Secondary sort
+          if (valA === valB) return a.province.localeCompare(b.province); 
           return valA ? -1 : 1;
         } else { // Stable first
-          if (valA === valB) return a.province.localeCompare(b.province); // Secondary sort
+          if (valA === valB) return a.province.localeCompare(b.province); 
           return valA ? 1 : -1;
         }
       } else if (sortConfig.key === 'province') {
         valA = a.province.toLowerCase();
         valB = b.province.toLowerCase();
       } else {
-        // Ensure a numeric value for sorting, default to 0 if undefined or not a number
         valA = Number(a[sortConfig.key as keyof ProvinceYieldAnalysis]) || 0;
         valB = Number(b[sortConfig.key as keyof ProvinceYieldAnalysis]) || 0;
       }
       
-
       if (valA < valB) {
         return sortConfig.direction === 'asc' ? -1 : 1;
       }
       if (valA > valB) {
         return sortConfig.direction === 'asc' ? 1 : -1;
       }
-      // Secondary sort by province name if primary values are equal and not sorting by province itself
       if (sortConfig.key !== 'province') {
         return a.province.localeCompare(b.province);
       }
@@ -159,14 +156,14 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
         <CardDescription>
           Filter by province, latest data year, and sort the table. Yields in mt/ha.
         </CardDescription>
-        <div className="flex flex-wrap justify-start sm:justify-end gap-2 w-full sm:w-auto pt-2">
+        <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2 w-full pt-2">
             <Popover open={isProvincePopoverOpen} onOpenChange={setIsProvincePopoverOpen}>
                 <PopoverTrigger asChild>
                     <Button
                         variant="outline"
                         role="combobox"
                         aria-expanded={isProvincePopoverOpen}
-                        className="w-full sm:w-[180px] justify-between"
+                        className="w-full sm:w-auto sm:min-w-[180px] justify-between" // Adjusted width
                     >
                         <ListFilter className="mr-2 h-4 w-4 shrink-0" />
                         <span className="truncate">
@@ -218,7 +215,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
             </Popover>
 
             <Select value={selectedYearFilter} onValueChange={setSelectedYearFilter}>
-                <SelectTrigger className="w-full sm:w-[150px]">
+                <SelectTrigger className="w-full sm:w-auto sm:min-w-[150px]"> {/* Adjusted width */}
                     <CalendarDays className="mr-2 h-4 w-4 shrink-0" />
                     <SelectValue placeholder="Year (Latest)" />
                 </SelectTrigger>
@@ -239,7 +236,7 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
                     setSortConfig({ key, direction });
                 }}
             >
-                <SelectTrigger className="w-full sm:w-[170px]">
+                <SelectTrigger className="w-full sm:w-auto sm:min-w-[170px]"> {/* Adjusted width */}
                      <ArrowUpDown className="mr-2 h-4 w-4 shrink-0" />
                     <SelectValue placeholder="Sort..." />
                 </SelectTrigger>
@@ -353,7 +350,9 @@ export function YieldTable({ latestAnalyzedData, allHistoricalData }: YieldTable
             </Button>
         </CardFooter>
       )}
+      
+      {/* AI Insights Box integrated here */}
+      <AIInsightsBox processedTableData={displayedData} />
     </>
   );
 }
-

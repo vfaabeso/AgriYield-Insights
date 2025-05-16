@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { ProvinceYieldAnalysis } from '@/lib/analysis';
@@ -50,7 +49,7 @@ export function AlertNotifications({ data }: AlertNotificationsProps) {
                  variant="destructive" 
                  className="bg-accent text-accent-foreground text-xs px-2 py-1 w-full whitespace-pre-line text-center"
                >
-                 <AlertTriangle className="mr-1 h-3 w-3" />
+                 <AlertTriangle className="mr-1.5 h-3 w-3 shrink-0" /> 
                  {`2022: ${formatNumber(item.yield2022)}\n(Avg: ${formatNumber(item.threeYearAverageYield)})`}
               </Badge>
             </li>
@@ -60,4 +59,3 @@ export function AlertNotifications({ data }: AlertNotificationsProps) {
     </Card>
   );
 }
-
