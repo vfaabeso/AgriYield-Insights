@@ -99,15 +99,14 @@ Follow these rules for transformation:
     *   An output object \`{\"province\": \"ProvinceName\", \"year\": YYYY, \"yield\": YieldValue}\` is VALID and should be created ONLY IF ALL THREE of the following conditions are true:
         a.  \"ProvinceName\" is a valid province name (string).
         b.  YYYY is a valid, parsable number representing the year.
-        c.  YieldValue is a valid, parsable number representing the yield (it cannot be "N/A", missing, or non-numeric).
+        c.  YieldValue is a valid, parsable number representing the yield (it cannot be \"N/A\", missing, or non-numeric).
     *   **Crucially, if ANY of these conditions (a, b, or c) are NOT met for a potential province-year data point, you MUST NOT generate an output object for it.** For example, if processing "Aurora" for year 2005 and the final selected yield value (after croptype prioritization) is "N/A" or missing, then the entire entry for "Aurora, 2005" must be omitted from the output array. Do not create an object like \`{\"province\": \"Aurora\", \"year\": 2005}\` without a valid \`yield\`.
     *   The final output array must consist ONLY of these valid, complete objects. Each object MUST have all three properties: \`province\`, \`year\`, and \`yield\`. Objects missing any of these fields are invalid and must not be included.
-    *   Ensure at most one entry exists for each unique (\`province\`, \`year\`) pair, respecting the prioritization in Rule 2.
 
 Input data:
 {{{jsonData}}}
 
-Generate a JSON array of the structured rice yield data. Make sure the output is just the array, without any surrounding text or explanations, and that every object in the array strictly adheres to the defined schema with all required fields present and valid.
+Generate a JSON array of the structured rice yield data. Make sure the output is just the array, without any surrounding text or explanations. Every object in the array must strictly adhere to the defined schema with all required fields (\`province\`, \`year\`, \`yield\`) present and valid. **Do not include empty objects {} or objects missing any of these three required fields in the output array.**
 `,
 });
 
