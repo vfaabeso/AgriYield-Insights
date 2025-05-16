@@ -10,12 +10,12 @@ import type { RiceYield } from '@/services/philippines-statistics-authority';
 import type { RegionConsumptionAnalysis } from '@/types/consumption';
 import { YieldTable } from '@/components/YieldTable';
 import { AlertNotifications } from '@/components/AlertNotifications';
-import { PhilippinesMap } from '@/components/PhilippinesMap';
+// PhilippinesMap import removed
 import { ConsumptionTable } from '@/components/ConsumptionTable';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Package, BarChart3, MapPin, AreaChart, Bot } from 'lucide-react';
+import { Package, BarChart3, AreaChart, Bot } from 'lucide-react'; // MapPin removed
 import { AIInsightsBox } from '@/components/AIInsightsBox';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'; // Import DialogHeader and DialogTitle
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
 export default function Home() {
@@ -37,16 +37,14 @@ export default function Home() {
         setRawYieldData(yieldData);
         setConsumptionData(consData);
         
-        // Ensure analyzeYieldData is called only after yieldData is fetched
         if (yieldData && yieldData.length > 0) {
           setAnalyzedYieldData(analyzeYieldData(yieldData));
         } else {
-          setAnalyzedYieldData([]); // Set to empty if no yield data
+          setAnalyzedYieldData([]); 
         }
 
       } catch (error) {
         console.error("Error fetching data for Home page:", error);
-        // Optionally set error states here to display to the user
         setRawYieldData([]);
         setConsumptionData([]);
         setAnalyzedYieldData([]);
@@ -82,7 +80,7 @@ export default function Home() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
           <div className="md:col-span-5 lg:col-span-4 space-y-6">
              <AlertNotifications data={analyzedYieldData} />
-             <PhilippinesMap data={analyzedYieldData} />
+             {/* PhilippinesMap component usage removed */}
           </div>
 
           <div className="md:col-span-7 lg:col-span-8 space-y-6">
@@ -123,7 +121,6 @@ export default function Home() {
 
       <Dialog open={isChatOpen} onOpenChange={setIsChatOpen}>
         <DialogContent className="sm:max-w-[600px] p-0 max-h-[80vh] flex flex-col">
-            {/* Visually hidden title for accessibility */}
             <DialogHeader className="sr-only">
               <DialogTitle>AI Insights Chat</DialogTitle>
             </DialogHeader>
@@ -134,7 +131,6 @@ export default function Home() {
             />
         </DialogContent>
       </Dialog>
-
 
       <footer className="border-t bg-card py-4 px-4 md:px-6 text-center text-sm text-muted-foreground">
         Data sourced from PSA | AgriYield Insights &copy; {new Date().getFullYear()}
